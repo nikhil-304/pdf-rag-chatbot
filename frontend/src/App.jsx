@@ -1,77 +1,122 @@
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import LandingPage from "./components/LandingPage";
 import ChatInterface from "./components/ChatInterface";
-import { clearDocuments } from "./api";
+import { IngestOverlay } from "./components/Overlays";
+import { clearDocuments, uploadPdf } from "./api";
+import { ease } from "./components/ui";
+
+let nextId = 1;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 function App() {
+  const [phase, setPhase] = useState("landing"); // landing | ingesting | chat
   const [messages, setMessages] = useState([]);
-  const [chatEnabled, setChatEnabled] = useState(false);
   const [uploadedFile, setUploadedFile] = useState(null);
   const [pdfUrl, setPdfUrl] = useState(null);
-
-  const addMessage = (role, text) => {
-    setMessages((prev) => [...prev, { role, text }]);
+  const [error, setError] = useState("");
+  const urlRef = useRef(null);
+  // null until the user picks one on their first PDF; remembered after that
+  const [layout, setLayoutState] = useState(() => {
+    try {
+      const v = localStorage.getItem("pdfchat.layout");
+      return v === "split" || v === "focus" ? v : null;
+    } catch {
+      return null;
+    }
+  });
+  const setLayout = (v) => {
+    setLayoutState(v);
+    try {
+      localStorage.setItem("pdfchat.layout", v);
+    } catch {}
   };
 
-  const handlePdfUploaded = () => {
-    setChatEnabled(true);
+  // `extra` carries optional fields: sources, tone ("error"), fresh (animate in)
+  const addMessage = (role, text, extra = {}) => {
+    setMessages((prev) => [...prev, { id: nextId++, role, text, ...extra }]);
   };
 
-  const handleFileUploaded = (file) => {
+  const revokeUrl = () => {
+    if (urlRef.current) URL.revokeObjectURL(urlRef.current);
+    urlRef.current = null;
+  };
+  useEffect(() => revokeUrl, []);
+
+  const reset = () => {
+    revokeUrl();
+    setMessages([]);
+    setUploadedFile(null);
+    setPdfUrl(null);
+    setPhase("landing");
+  };
+
+  const startUpload = useCallback(async (file) => {
     setUploadedFile(file);
-    // For demo purposes, we'll use the file object directly
-    // In a real app, you'd get the URL from your backend after upload
-    const url = URL.createObjectURL(file);
-    setPdfUrl(url);
-  };
+    setPhase("ingesting");
+    try {
+      // hold the ingest screen for a beat so it never flashes on fast uploads
+      const [res] = await Promise.all([uploadPdf(file, true), sleep(2600)]);
+      revokeUrl();
+      urlRef.current = URL.createObjectURL(file);
+      setPdfUrl(urlRef.current);
+      setMessages([{ id: nextId++, role: "System", text: `Indexed ${res.filename || file.name}.` }]);
+      setPhase("chat");
+    } catch (err) {
+      console.error(err);
+      setUploadedFile(null);
+      setError(err.message === "upload failed" ? "Upload failed. Is the backend running?" : err.message || "Upload failed.");
+      setPhase("landing");
+    }
+  }, []);
 
   const handleClearDocuments = async () => {
     try {
       await clearDocuments();
-      // Reset all state
-      setMessages([]);
-      setChatEnabled(false);
-      setUploadedFile(null);
-      setPdfUrl(null);
-      addMessage("System", "🗑️ All documents cleared successfully");
+      reset();
     } catch (err) {
       console.error(err);
-      addMessage(
-        "System",
-        `❌ Failed to clear documents: ${err.message || err}`
-      );
+      addMessage("System", `Couldn't clear the index: ${err.message || err}`, { tone: "error" });
     }
   };
 
-  const handleUploadNewPdf = () => {
-    setChatEnabled(false);
-    setUploadedFile(null);
-    setPdfUrl(null);
-    setMessages([]);
-  };
-
-  // Initial state - show landing page
-  if (!chatEnabled) {
-    return (
-      <LandingPage
-        onPdfUploaded={handlePdfUploaded}
-        addMessage={addMessage}
-        onFileUploaded={handleFileUploaded}
-      />
-    );
-  }
-
-  // Chat interface with PDF viewer
   return (
-    <ChatInterface
-      messages={messages}
-      addMessage={addMessage}
-      chatEnabled={chatEnabled}
-      uploadedFile={uploadedFile}
-      pdfUrl={pdfUrl}
-      onUploadNewPdf={handleUploadNewPdf}
-      onClearDocuments={handleClearDocuments}
-    />
+    <AnimatePresence mode="wait">
+      {phase !== "chat" ? (
+        <motion.div
+          key="landing"
+          exit={{ opacity: 0, scale: 0.985, filter: "blur(10px)" }}
+          transition={{ duration: 0.45, ease }}
+        >
+          <LandingPage
+            onFile={startUpload}
+            error={error}
+            onError={setError}
+            onClearError={() => setError("")}
+          />
+          <AnimatePresence>{phase === "ingesting" && <IngestOverlay key="ingest" file={uploadedFile} />}</AnimatePresence>
+        </motion.div>
+      ) : (
+        <motion.div
+          key="chat"
+          initial={{ opacity: 0, scale: 1.02 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.7, ease }}
+        >
+          <ChatInterface
+            messages={messages}
+            addMessage={addMessage}
+            chatEnabled
+            uploadedFile={uploadedFile}
+            pdfUrl={pdfUrl}
+            onUploadNewPdf={reset}
+            onClearDocuments={handleClearDocuments}
+            layout={layout}
+            onLayout={setLayout}
+          />
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }
 

@@ -2,85 +2,481 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --bg: 252 251 249;
+  --paper: 246 244 240;
+  --ink: 20 17 15;
+  --dim: 112 106 100;
+  --faint: 172 166 159;
+  --sky: 31 143 255;
+  --tomato: 255 90 54;
+  --mint: 18 196 139;
+  --sun: 255 197 49;
+  --pink: 255 122 184;
+  --lilac: 150 130 255;
+  --pdf: 227 52 47;
+  --accent: 31 143 255;
+  --hl: 255 214 90;
+  --ok: 14 165 120;
+  --danger: 255 90 54;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  color-scheme: light;
+}
+
 @layer base {
   html {
-    font-family: 'Inter', system-ui, sans-serif;
+    background: rgb(var(--bg));
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    font-optical-sizing: auto;
   }
-
   body {
-    @apply bg-gray-50 text-gray-900;
+    @apply font-sans text-ink;
+    background: rgb(var(--bg));
+    overflow-x: hidden;
+  }
+  ::selection {
+    background: rgb(var(--sun) / 0.55);
+  }
+  :focus-visible {
+    outline: 2px solid rgb(var(--sky));
+    outline-offset: 3px;
+    border-radius: 8px;
+  }
+  button {
+    font: inherit;
   }
 }
 
-@layer components {
-  .btn-primary {
-    @apply bg-primary-600 hover:bg-primary-700 text-white font-medium py-2 px-4 rounded-lg transition-colors duration-200 disabled:bg-gray-300 disabled:cursor-not-allowed;
+/* Inter only: the personality comes from weight, tracking and tight leading. */
+.display {
+  font-weight: 700;
+  letter-spacing: -0.05em;
+  line-height: 0.98;
+}
+.h-section {
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1.04;
+}
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+.thin-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(var(--ink) / 0.18) transparent;
+}
+.thin-scroll::-webkit-scrollbar {
+  width: 8px;
+}
+.thin-scroll::-webkit-scrollbar-thumb {
+  background: rgb(var(--ink) / 0.14);
+  border-radius: 8px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+/* pastel stages */
+.stage-sky {
+  background: radial-gradient(120% 80% at 50% -10%, #f2f8ff 0%, transparent 60%), linear-gradient(180deg, #cfe5ff, #a9d0ff);
+}
+.stage-sun {
+  background: radial-gradient(120% 80% at 50% -10%, #fffbea 0%, transparent 60%), linear-gradient(180deg, #ffefb8, #ffdc7a);
+}
+.stage-mint {
+  background: radial-gradient(120% 80% at 50% -10%, #f0fff9 0%, transparent 60%), linear-gradient(180deg, #c6f4e2, #93e6c6);
+}
+.stage-blush {
+  background: radial-gradient(120% 80% at 50% -10%, #fff4f0 0%, transparent 60%), linear-gradient(180deg, #ffd9cc, #ffb9a4);
+}
+.stage-lilac {
+  background: radial-gradient(120% 80% at 50% -10%, #f6f3ff 0%, transparent 60%), linear-gradient(180deg, #ddd6ff, #c3b8ff);
+}
+.stage-pink {
+  background: radial-gradient(120% 80% at 50% -10%, #fff2f8 0%, transparent 60%), linear-gradient(180deg, #ffd3e7, #ffb0d2);
+}
+
+/* ───────── Buttons ───────── */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 16px;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  border-radius: 99px;
+  color: rgb(var(--ink));
+  background: rgb(var(--ink) / 0.055);
+  transition: background 0.25s, transform 0.4s var(--spring), box-shadow 0.3s;
+  white-space: nowrap;
+}
+.btn:hover {
+  background: rgb(var(--ink) / 0.1);
+  transform: translateY(-1px);
+}
+.btn:active {
+  transform: scale(0.96);
+}
+.btn:disabled {
+  opacity: 0.4;
+  pointer-events: none;
+}
+.btn-ink {
+  color: #fff;
+  background: rgb(var(--ink));
+  box-shadow: 0 10px 20px -10px rgb(var(--ink) / 0.7);
+}
+.btn-ink:hover {
+  background: #2b2622;
+}
+.btn-lg {
+  height: 50px;
+  padding: 0 24px;
+  font-size: 15.5px;
+}
+.btn-danger:hover,
+.btn-danger.armed {
+  color: rgb(var(--tomato));
+  background: rgb(var(--tomato) / 0.12);
+}
+
+.kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: rgb(var(--dim));
+  background: #fff;
+  border: 1px solid rgb(var(--ink) / 0.1);
+  border-bottom-width: 2px;
+  border-radius: 6px;
+}
+
+.dot-bg {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgb(var(--ink) / 0.13) 1px, transparent 1.2px);
+  background-size: 22px 22px;
+  -webkit-mask-image: radial-gradient(ellipse 70% 60% at 60% 35%, #000 0%, transparent 75%);
+  mask-image: radial-gradient(ellipse 70% 60% at 60% 35%, #000 0%, transparent 75%);
+}
+
+/* ───────── Small keyframes (everything else is Framer Motion) ───────── */
+@keyframes blink {
+  0%,
+  92%,
+  100% {
+    transform: scaleY(1);
   }
-
-  .btn-secondary {
-    @apply bg-secondary-100 hover:bg-secondary-200 text-secondary-700 font-medium py-2 px-4 rounded-lg border border-secondary-300 transition-colors duration-200;
-  }
-
-  .card {
-    @apply bg-white rounded-xl shadow-sm border border-gray-200;
-  }
-
-  .input-field {
-    @apply w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none transition-all duration-200;
+  96% {
+    transform: scaleY(0.08);
   }
 }
-
-/* Custom scrollbar */
-.custom-scrollbar::-webkit-scrollbar {
-  width: 6px;
+@keyframes caretBlink {
+  50% {
+    opacity: 0;
+  }
+}
+@keyframes wave {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  50% {
+    transform: rotate(-22deg);
+  }
+}
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.eye {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: blink 5.5s infinite;
+}
+.shimmer-text {
+  background: linear-gradient(90deg, rgb(var(--dim)) 30%, rgb(var(--ink)) 50%, rgb(var(--dim)) 70%);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: shimmer 2s linear infinite;
+}
+.caret::after {
+  content: "";
+  display: inline-block;
+  width: 2px;
+  height: 1.05em;
+  margin-left: 2px;
+  vertical-align: -0.15em;
+  background: rgb(var(--sky));
+  animation: caretBlink 1s steps(1) infinite;
 }
 
-.custom-scrollbar::-webkit-scrollbar-track {
-  background: #f1f5f9;
-  border-radius: 3px;
+/* ───────── Chat prose ───────── */
+.prose-chat {
+  font-size: 15px;
+  line-height: 1.7;
+  color: rgb(var(--ink) / 0.85);
+  overflow-wrap: anywhere;
+}
+.prose-chat > * + * {
+  margin-top: 0.75em;
+}
+.prose-chat strong {
+  color: rgb(var(--ink));
+  font-weight: 650;
+  background: linear-gradient(transparent 62%, rgb(var(--sun) / 0.45) 62%);
+}
+.prose-chat code {
+  font-size: 0.86em;
+  padding: 0.12em 0.4em;
+  border-radius: 6px;
+  background: rgb(var(--ink) / 0.06);
+}
+.prose-chat ul,
+.prose-chat ol {
+  padding-left: 1.3em;
+}
+.prose-chat ul {
+  list-style: none;
+}
+.prose-chat ul li {
+  position: relative;
+}
+.prose-chat ul li::before {
+  content: "";
+  position: absolute;
+  left: -1.1em;
+  top: 0.62em;
+  width: 7px;
+  height: 7px;
+  border-radius: 99px;
+  background: rgb(var(--sky));
+}
+.prose-chat ul li:nth-child(3n + 2)::before {
+  background: rgb(var(--tomato));
+}
+.prose-chat ul li:nth-child(3n)::before {
+  background: rgb(var(--mint));
+}
+.prose-chat ol {
+  list-style: decimal;
+}
+.prose-chat ol li::marker {
+  color: rgb(var(--sky));
+  font-size: 0.9em;
+  font-weight: 600;
+}
+.prose-chat li + li {
+  margin-top: 0.4em;
+}
+.prose-chat h4 {
+  font-weight: 700;
+  font-size: 1.08em;
+  color: rgb(var(--ink));
+  margin-top: 1.1em;
+  letter-spacing: -0.025em;
 }
 
-.custom-scrollbar::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 3px;
+/* Lenis smooth scroll */
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+.lenis.lenis-smooth [data-lenis-prevent] { overscroll-behavior: contain; }
+.lenis.lenis-stopped { overflow: hidden; }
+
+/* floating badge on a stage */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 99px;
+  font-size: 12px;
+  font-weight: 650;
+  color: rgb(var(--ink));
+  background: rgb(255 255 255 / 0.92);
+  box-shadow: 0 8px 18px -8px rgb(20 50 120 / 0.4), 0 0 0 1px rgb(255 255 255 / 0.9) inset;
+  white-space: nowrap;
+}
+.pill b {
+  color: rgb(var(--sky));
+  font-weight: 700;
+}
+@keyframes float {
+  50% {
+    transform: translateY(-9px) rotate(1.2deg);
+  }
+}
+@keyframes pop {
+  0% {
+    transform: scale(0.5);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+@keyframes sweep {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes typing {
+  30% {
+    transform: translateY(-4px);
+  }
 }
 
-.custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+/* ───────── Upload dropzone ───────── */
+.dropzone {
+  --mx: 50%;
+  --my: 0%;
+  position: relative;
+  border-radius: 30px;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgb(var(--ink) / 0.07), 0 2px 4px rgb(var(--ink) / 0.04),
+    0 40px 70px -40px rgb(var(--ink) / 0.45);
+}
+.dropzone::before {
+  content: "";
+  position: absolute;
+  inset: 10px;
+  border-radius: 22px;
+  border: 2px dashed rgb(var(--ink) / 0.14);
+  pointer-events: none;
+  transition: border-color 0.3s, background 0.4s;
+  background: radial-gradient(300px circle at var(--mx) var(--my), rgb(var(--sky) / 0.08), transparent 65%);
+}
+.dropzone.is-idle:hover::before {
+  border-color: rgb(var(--sky) / 0.7);
 }
 
-/* PDF viewer styles */
-.pdf-viewer {
-  background: #f8fafc;
-  border-radius: 12px;
-  overflow: hidden;
+@keyframes fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
 }
 
-.pdf-viewer iframe {
-  width: 100%;
-  height: 100%;
-  border: none;
+.stage-lime {
+  background: radial-gradient(120% 80% at 50% -10%, #fbffe9 0%, transparent 60%), linear-gradient(180deg, #e8f6b9, #cbe86f);
 }
 
-/* Message animations */
-.message-enter {
-  animation: slideUp 0.3s ease-out;
+/* iMessage-style outgoing bubble */
+.bubble-me {
+  color: #fff;
+  background: linear-gradient(180deg, #45a8ff 0%, #0a7bff 100%);
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.25) inset;
 }
 
-/* Gradient backgrounds */
-.gradient-bg {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+/* Inter first; other scripts fall back to Noto, glyph by glyph */
+.lang-word {
+  font-family: "Inter", "Noto Sans Devanagari", "Noto Sans Bengali", "Noto Sans Tamil", "Noto Sans Telugu",
+    "Noto Sans Gujarati", "Noto Sans Gurmukhi", "Noto Sans Arabic", "Noto Sans Hebrew", "Noto Sans Thai",
+    "Noto Sans JP", "Noto Sans KR", "Noto Sans SC", sans-serif;
 }
 
-.gradient-border {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  padding: 2px;
-  border-radius: 12px;
+/* ───────── Hero stream ─────────
+   Items are positioned and animated from JS (Web Animations API, transform + opacity only),
+   so they run on the compositor. Invisible until their animation starts. */
+.flow-item {
+  position: absolute;
+  left: 0;
+  top: 0;
+  opacity: 0;
+  will-change: transform, opacity;
+  contain: layout style;
+  backface-visibility: hidden;
 }
 
-.gradient-border-content {
-  background: white;
-  border-radius: 10px;
-  height: 100%;
-  width: 100%;
+/* the three dots of an iOS "typing…" bubble */
+.typing-dot {
+  animation: typingDot 1.3s ease-in-out infinite;
+}
+@keyframes typingDot {
+  0%,
+  60%,
+  100% {
+    opacity: 0.35;
+    transform: translateY(0);
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-2px);
+  }
+}
+
+/* ───────── Chat desk ───────── */
+.desk {
+  background-color: rgb(var(--bg));
+  background-image: radial-gradient(60% 50% at 0% 0%, rgb(var(--sky) / 0.1), transparent 70%),
+    radial-gradient(50% 45% at 100% 100%, rgb(var(--pink) / 0.1), transparent 70%),
+    radial-gradient(rgb(var(--ink) / 0.09) 1px, transparent 1.2px);
+  background-size: auto, auto, 24px 24px;
+}
+.glow-ring {
+  background: linear-gradient(100deg, rgb(var(--sky)), rgb(var(--lilac)), rgb(var(--pink)), rgb(var(--sun)), rgb(var(--mint)), rgb(var(--sky)));
+  background-size: 300% 100%;
+  animation: ringShift 5s linear infinite;
+}
+@keyframes ringShift {
+  to {
+    background-position: -300% 0;
+  }
+}
+.fade-y {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 20px, #000 calc(100% - 20px), transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 20px, #000 calc(100% - 20px), transparent 100%);
+}
+
+/* ───────── Notebook answer ───────── */
+.note-card {
+  background: #fffdf7;
+}
+.note-rules {
+  background-image: repeating-linear-gradient(to bottom, transparent 0 27px, rgb(var(--sky) / 0.2) 27px 28px);
+}
+.note-rules .prose-chat {
+  font-size: 15.5px;
+  line-height: 28px;
+}
+.note-rules .prose-chat > * + * {
+  margin-top: 28px;
+}
+.note-rules .prose-chat li + li {
+  margin-top: 0;
+}
+.note-rules .prose-chat h4 {
+  line-height: 28px;
+  margin-top: 28px;
+  font-size: 1.1em;
+}
+.note-rules .prose-chat > :first-child {
+  margin-top: 0;
+}
+.note-rules .prose-chat ul li::before {
+  top: 10px;
 }

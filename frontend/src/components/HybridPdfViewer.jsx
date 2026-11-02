@@ -1,174 +1,70 @@
-import React, { useState } from "react";
-import { Download, FileText, ExternalLink, RefreshCw } from "lucide-react";
+import React from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { Download, ExternalLink, FileText } from "lucide-react";
 
-const HybridPdfViewer = ({ pdfUrl, fileName }) => {
-  const [viewMode, setViewMode] = useState("iframe"); // "iframe", "object", "embed"
-  const [error, setError] = useState(false);
-
-  const downloadPdf = () => {
-    const link = document.createElement("a");
-    link.href = pdfUrl;
-    link.download = fileName || "document.pdf";
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-  };
-
-  const openInNewTab = () => {
-    window.open(pdfUrl, "_blank");
-  };
-
-  const handleIframeError = () => {
-    setViewMode("object");
-  };
-
-  const handleObjectError = () => {
-    setViewMode("embed");
-  };
-
-  const handleEmbedError = () => {
-    setError(true);
-  };
-
-  const resetViewer = () => {
-    setError(false);
-    setViewMode("iframe");
-  };
-
+const HybridPdfViewer = ({ pdfUrl, fileName, page = 1 }) => {
   if (!pdfUrl) {
     return (
-      <div className="h-full flex items-center justify-center bg-gray-50 rounded-xl">
+      <div className="grid h-full w-full place-items-center rounded-[26px] bg-paper text-dim">
         <div className="text-center">
-          <FileText className="w-16 h-16 text-gray-400 mx-auto mb-4" />
-          <p className="text-gray-500">No PDF to display</p>
+          <FileText className="mx-auto mb-3 h-6 w-6" strokeWidth={1.6} />
+          <p className="text-[14px]">No document loaded</p>
         </div>
       </div>
     );
   }
 
-  if (error) {
-    return (
-      <div className="h-full flex items-center justify-center bg-gray-50 rounded-xl">
-        <div className="text-center max-w-sm">
-          <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
-            <FileText className="w-8 h-8 text-red-600" />
-          </div>
-          <p className="text-red-600 font-medium mb-2">PDF Display Issue</p>
-          <p className="text-gray-600 text-sm mb-4">
-            Your browser may not support PDF viewing. You can download the file
-            or open it in a new tab.
-          </p>
-          <div className="flex space-x-2 justify-center mb-4">
-            <button
-              onClick={downloadPdf}
-              className="inline-flex items-center space-x-2 bg-blue-600 text-white px-3 py-2 rounded-lg hover:bg-blue-700 transition-colors text-sm"
-            >
-              <Download className="w-4 h-4" />
-              <span>Download</span>
-            </button>
-            <button
-              onClick={openInNewTab}
-              className="inline-flex items-center space-x-2 bg-gray-600 text-white px-3 py-2 rounded-lg hover:bg-gray-700 transition-colors text-sm"
-            >
-              <ExternalLink className="w-4 h-4" />
-              <span>Open</span>
-            </button>
-          </div>
-          <button
-            onClick={resetViewer}
-            className="inline-flex items-center space-x-2 text-gray-600 hover:text-gray-800 text-sm"
-          >
-            <RefreshCw className="w-4 h-4" />
-            <span>Try Again</span>
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  const renderPdfViewer = () => {
-    const commonProps = {
-      className: "w-full h-full border-0",
-      title: fileName || "PDF Document",
-    };
-
-    switch (viewMode) {
-      case "iframe":
-        return (
-          <iframe
-            {...commonProps}
-            src={`${pdfUrl}#toolbar=0&navpanes=0&scrollbar=1`}
-            onError={handleIframeError}
-            onLoad={() => console.log("PDF loaded via iframe")}
-          />
-        );
-      case "object":
-        return (
-          <object
-            {...commonProps}
-            data={`${pdfUrl}#toolbar=0&navpanes=0&scrollbar=1`}
-            type="application/pdf"
-            onError={handleObjectError}
-          >
-            <p>Your browser doesn't support PDF viewing.</p>
-          </object>
-        );
-      case "embed":
-        return (
-          <embed
-            {...commonProps}
-            src={`${pdfUrl}#toolbar=0&navpanes=0&scrollbar=1`}
-            type="application/pdf"
-            onError={handleEmbedError}
-          />
-        );
-      default:
-        return null;
-    }
+  const download = () => {
+    const a = document.createElement("a");
+    a.href = pdfUrl;
+    a.download = fileName || "document.pdf";
+    a.click();
   };
 
   return (
-    <div className="h-full flex flex-col bg-white rounded-xl shadow-sm border border-gray-200">
-      {/* PDF Toolbar */}
-      <div className="flex items-center justify-between p-4 border-b border-gray-200 bg-gray-50 rounded-t-xl">
-        <div className="flex items-center space-x-2">
-          <FileText className="w-5 h-5 text-blue-600" />
-          <span className="text-sm font-medium text-gray-700 truncate max-w-48">
-            {fileName || "document.pdf"}
-          </span>
-          <span className="text-xs text-gray-500 bg-gray-200 px-2 py-1 rounded">
-            {viewMode}
-          </span>
+    <div className="flex h-full w-full flex-col overflow-hidden rounded-[26px] bg-white shadow-[0_0_0_1px_rgb(var(--ink)/.09),0_30px_60px_-30px_rgb(var(--ink)/.3)]">
+      <div className="flex h-11 shrink-0 items-center justify-between border-b border-ink/[.06] px-4">
+        <div className="flex min-w-0 items-center gap-2">
+          <FileText className="h-4 w-4 shrink-0 text-tomato" />
+          <span className="truncate text-[13px] font-medium">{fileName || "document.pdf"}</span>
+          <AnimatePresence mode="wait">
+            {page > 1 && (
+              <motion.span
+                key={page}
+                initial={{ opacity: 0, scale: 0.8 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.8 }}
+                transition={{ type: "spring", stiffness: 500, damping: 26 }}
+                className="tnum rounded-md bg-sky/12 px-2 py-0.5 text-[11.5px] font-semibold text-sky"
+              >
+                Page {page}
+              </motion.span>
+            )}
+          </AnimatePresence>
         </div>
-
-        <div className="flex items-center space-x-2">
-          <button
-            onClick={openInNewTab}
-            className="p-2 text-gray-600 hover:text-gray-800 hover:bg-gray-200 rounded-lg transition-colors"
-            title="Open in New Tab"
-          >
-            <ExternalLink className="w-4 h-4" />
-          </button>
-          <button
-            onClick={resetViewer}
-            className="p-2 text-gray-600 hover:text-gray-800 hover:bg-gray-200 rounded-lg transition-colors"
-            title="Refresh Viewer"
-          >
-            <RefreshCw className="w-4 h-4" />
-          </button>
-          <div className="h-6 w-px bg-gray-300 mx-2"></div>
-          <button
-            onClick={downloadPdf}
-            className="p-2 text-gray-600 hover:text-gray-800 hover:bg-gray-200 rounded-lg transition-colors"
-            title="Download PDF"
-          >
-            <Download className="w-4 h-4" />
-          </button>
+        <div className="flex items-center gap-0.5">
+          {[
+            [() => window.open(pdfUrl, "_blank"), ExternalLink, "Open in new tab"],
+            [download, Download, "Download"],
+          ].map(([fn, Icon, label]) => (
+            <button
+              key={label}
+              onClick={fn}
+              title={label}
+              aria-label={label}
+              className="grid h-8 w-8 place-items-center rounded-lg text-dim transition-colors hover:bg-ink/[.06] hover:text-ink"
+            >
+              <Icon className="h-4 w-4" />
+            </button>
+          ))}
         </div>
       </div>
-
-      {/* PDF Content */}
-      <div className="flex-1 bg-gray-100 relative">{renderPdfViewer()}</div>
+      <iframe
+        key={page}
+        title={fileName || "PDF"}
+        src={`${pdfUrl}#page=${page}&toolbar=0&navpanes=0`}
+        className="min-h-0 w-full flex-1 border-0 bg-paper"
+      />
     </div>
   );
 };
