@@ -1,7 +1,12 @@
 import React, { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { ArrowLeftRight, Columns2, FilePlus2, MessageCircle, Trash2, Upload } from "lucide-react";
-import { Wordmark, Logo, AUTHOR, ease, formatBytes } from "./ui";
+import { Wordmark, Logo, AUTHOR, ease, formatBytes, scrollToHash } from "./ui";
+
+const smoothTo = (hash) => (e) => {
+  e.preventDefault();
+  scrollToHash(hash);
+};
 
 /** Landing: pill nav that lifts off the page once you scroll. */
 function LandingNav({ onPick }) {
@@ -27,7 +32,7 @@ function LandingNav({ onPick }) {
             : "max-w-[1180px] bg-transparent"
         }`}
       >
-        <a href="#top" aria-label="PDFChat home">
+        <a href="#top" aria-label="PDFChat home" onClick={smoothTo("#top")}>
           <Wordmark />
         </a>
         <div className="hidden items-center gap-1 text-[14px] font-medium text-dim sm:flex">
@@ -41,6 +46,7 @@ function LandingNav({ onPick }) {
               href={h}
               target={h.startsWith("http") ? "_blank" : undefined}
               rel="noopener noreferrer"
+              onClick={h.startsWith("#") ? smoothTo(h) : undefined}
               className="rounded-full px-3.5 py-1.5 transition-colors hover:bg-ink/[.06] hover:text-ink"
             >
               {l}
@@ -113,10 +119,6 @@ function ChatBar({ uploadedFile, onUploadNewPdf, onClearDocuments, layout, onLay
             title={onFileClick ? "Open document" : undefined}
             className={`flex min-w-0 items-center gap-2 rounded-full bg-ink/[.05] py-1.5 pl-3 pr-3.5 ${onFileClick ? "cursor-pointer transition-colors hover:bg-ink/[.1]" : ""}`}
           >
-            <span className="relative flex h-2 w-2 shrink-0">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-mint opacity-60" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-mint" />
-            </span>
             <span className="truncate text-[13.5px] font-semibold">{uploadedFile?.name || "document.pdf"}</span>
             {uploadedFile && <span className="tnum hidden text-[11.5px] text-faint sm:inline">{formatBytes(uploadedFile.size)}</span>}
           </Chip>

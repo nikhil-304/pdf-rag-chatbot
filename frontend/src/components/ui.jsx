@@ -70,4 +70,19 @@ export function Kbd({ children, className = "" }) {
 }
 
 /** Set by the smooth-scroll loop; heavy canvases/animations throttle themselves while true. */
-export const scrollState = { busy: false };
+export const scrollState = { busy: false, lenis: null };
+
+/** Smooth-scroll to an in-page anchor like "#features" (Lenis when active, native smooth otherwise). */
+export function scrollToHash(hash, offset = -88) {
+  const el = hash === "#top" ? null : document.querySelector(hash);
+  if (hash !== "#top" && !el) return;
+  if (scrollState.lenis) {
+    scrollState.lenis.scrollTo(el || 0, { offset: el ? offset : 0, duration: 1.8, easing: (t) => (t === 1 ? 1 : 1 - Math.pow(2, -10 * t)) });
+  } else if (el) {
+    const y = el.getBoundingClientRect().top + window.scrollY + offset;
+    window.scrollTo({ top: y, behavior: "smooth" });
+  } else {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  history.replaceState(null, "", hash === "#top" ? location.pathname + location.search : hash);
+}

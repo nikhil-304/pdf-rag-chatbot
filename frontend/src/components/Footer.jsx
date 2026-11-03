@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { motion, useMotionValue } from "framer-motion";
 import { ArrowUp, Linkedin } from "lucide-react";
 import { Spark, Heart } from "./Mascots";
-import { Wordmark, Logo, AUTHOR, useInView, scrollState } from "./ui";
+import { Wordmark, Logo, AUTHOR, useInView, scrollState, scrollToHash } from "./ui";
 
 /* Lane colours, the same palette as the stickers. */
 const BANDS = [
@@ -278,7 +278,7 @@ export default function Footer() {
                 <Linkedin className="h-[18px] w-[18px]" />
               </motion.a>
               <motion.button
-                onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+                onClick={() => scrollToHash("#top")}
                 aria-label="Back to top"
                 whileHover={{ y: -4, rotate: 6, backgroundColor: "rgb(20 17 15)", color: "#fff" }}
                 transition={{ type: "spring", stiffness: 400, damping: 16 }}
@@ -299,6 +299,7 @@ export default function Footer() {
                       {href ? (
                         <a
                           href={href}
+                          onClick={href.startsWith("#") ? (e) => { e.preventDefault(); scrollToHash(href); } : undefined}
                           target={href.startsWith("http") ? "_blank" : undefined}
                           rel="noopener noreferrer"
                           className="text-[15px] text-dim transition-colors hover:text-ink"

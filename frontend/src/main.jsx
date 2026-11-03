@@ -10,6 +10,7 @@ import "./index.css";
 // One rAF loop drives Lenis; heavy visuals read scrollState.busy and ease off while scrolling.
 if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
   const lenis = new Lenis({ lerp: 0.1, smoothWheel: true });
+  scrollState.lenis = lenis;
   let idle;
   lenis.on("scroll", () => {
     scrollState.busy = true;

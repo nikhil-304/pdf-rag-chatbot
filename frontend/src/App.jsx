@@ -56,7 +56,7 @@ function App() {
     setPhase("ingesting");
     try {
       // hold the ingest screen for a beat so it never flashes on fast uploads
-      const [res] = await Promise.all([uploadPdf(file, true), sleep(2600)]);
+      const [res] = await Promise.all([uploadPdf(file, true), sleep(3000)]);
       revokeUrl();
       urlRef.current = URL.createObjectURL(file);
       setPdfUrl(urlRef.current);
