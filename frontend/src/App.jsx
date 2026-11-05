@@ -80,6 +80,11 @@ function App() {
     }
   };
 
+  // TEMP: open /?preview=ingest to look at the processing screen on its own (remove when done)
+  if (new URLSearchParams(window.location.search).get("preview") === "ingest") {
+    return <IngestOverlay file={{ name: "Sample document.pdf", size: 182 * 1024 }} />;
+  }
+
   return (
     <AnimatePresence mode="wait">
       {phase !== "chat" ? (

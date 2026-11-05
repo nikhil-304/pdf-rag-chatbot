@@ -31,31 +31,74 @@ Below are some live screenshots of the project interface:
 
 ## 🚀 Quick Start
 
-### Option 1: Production Startup (Recommended)
+### Run Locally (Development)
+
+You need **two terminals**: one for the backend (port `5000`) and one for the frontend (port `3000`).
+
+**1. Configure environment variables (one time)**
+
+```bash
+# macOS / Linux / Git Bash
+cp backend/.env.template backend/.env
+cp frontend/.env.template frontend/.env.local
+```
+```powershell
+# Windows PowerShell
+Copy-Item backend\.env.template backend\.env
+Copy-Item frontend\.env.template frontend\.env.local
+```
+
+Then open `backend/.env` and set `GEMINI_API_KEY` to your real key. The backend refuses to start without it. `frontend/.env.local` already points at `http://127.0.0.1:5000`.
+
+**2. Terminal 1: backend (Flask, http://127.0.0.1:5000)**
+
+```powershell
+# Windows PowerShell
+cd backend
+python -m venv venv                # first time only
+.\venv\Scripts\Activate.ps1
+pip install -r requirements.txt    # first time / when requirements change
+python app.py
+```
+```bash
+# macOS / Linux
+cd backend
+python3 -m venv venv               # first time only
+source venv/bin/activate
+pip install -r requirements.txt
+python app.py
+```
+
+Check it's up: open http://127.0.0.1:5000/health (it should return a healthy status).
+
+**3. Terminal 2: frontend (Vite, http://localhost:3000)**
+
+```bash
+cd frontend
+npm install        # first time / when package.json changes
+npm run dev
+```
+
+Vite opens http://localhost:3000 in your browser automatically. Upload a PDF and start chatting.
+
+**Troubleshooting**
+
+| Problem | Fix |
+|---|---|
+| `GEMINI_API_KEY environment variable is required` | Set the key in `backend/.env` |
+| CORS errors in the browser console | Open the app at `localhost:3000` or `127.0.0.1:3000`, or add your origin to `CORS_ORIGINS` in `backend/.env` |
+| Frontend can't reach the API | Make sure the backend is running and `VITE_API_BASE` in `frontend/.env.local` is `http://127.0.0.1:5000`. Restart `npm run dev` after changing it. |
+| Port 5000 or 3000 already in use | Stop the other process using that port |
+| `python-magic` / libmagic error on Linux/macOS | Install libmagic (`apt install libmagic1` or `brew install libmagic`). Windows uses `python-magic-bin`. |
+| `Activate.ps1 cannot be loaded` (PowerShell) | Run `Set-ExecutionPolicy -Scope Process RemoteSigned`, then activate again |
+
+### Production Startup
 ```bash
 # Windows
 start-production.bat
 
 # Linux/Mac
 ./start-production.sh
-```
-
-### Option 2: Manual Setup
-```bash
-# 1. Setup environment variables
-cp backend/.env.template backend/.env
-cp frontend/.env.template frontend/.env.local
-# Add your Google Gemini API key to .env files
-
-# 2. Start Backend
-cd backend
-pip install -r requirements.txt
-python app.py
-
-# 3. Start Frontend (new terminal)
-cd frontend
-npm install
-npm run dev
 ```
 
 ## 📋 Prerequisites
@@ -69,14 +112,16 @@ npm run dev
 **Frontend:**
 - React 18 + Vite
 - Tailwind CSS
+- Framer Motion (animations)
+- Lenis (smooth scrolling)
 - Lucide React Icons
 - Responsive Design
 
 **Backend:**
 - Python Flask
 - Google Gemini AI
-- Vector Embeddings
-- PDF Processing
+- TF-IDF + cosine-similarity retrieval (scikit-learn)
+- PDF Processing (pypdf)
 
 **Architecture:**
 - RESTful API
@@ -88,20 +133,39 @@ npm run dev
 
 ```
 rag-chat/
-├── backend/                 # Flask API Server
-│   ├── app.py              # Main Flask application
-│   ├── rag_store.py        # RAG processing & vector search
-│   ├── requirements.txt    # Python dependencies
-│   └── uploads/            # PDF file storage
+├── backend/                     # Flask API server
+│   ├── app.py                  # Routes: /health, /status, /upload, /chat, /clear
+│   ├── rag_store.py            # PDF parsing, chunking, TF-IDF + cosine-similarity retrieval
+│   ├── requirements.txt        # Python dependencies
+│   ├── .env.template           # Backend env template
+│   └── uploads/                # PDF file storage (gitignored)
 │
-└── frontend/               # React Application
-    ├── src/
-    │   ├── App.jsx         # Main app (80 lines - optimized!)
-    │   ├── api.js          # API communication
-    │   └── components/     # 10 specialized components
-    ├── package.json        # Node.js dependencies
-    └── vite.config.js      # Build configuration
+├── frontend/                    # React + Vite application
+│   ├── src/
+│   │   ├── main.jsx            # Entry point (wraps App in ErrorBoundary)
+│   │   ├── App.jsx             # Top-level state; switches landing <-> chat
+│   │   ├── api.js              # Backend API calls
+│   │   ├── mockApi.js          # Mock backend (npm run dev:mock)
+│   │   ├── config.js           # API base URL, upload limits
+│   │   ├── index.css           # Tailwind + custom styles
+│   │   └── components/
+│   │       ├── LandingPage.jsx, BentoGrid.jsx, FlowStream.jsx,
+│   │       │   CyclingWord.jsx, Mascots.jsx, ProductWindow.jsx   # Landing / hero
+│   │       ├── PdfUpload.jsx, Overlays.jsx                       # Upload + processing loader
+│   │       ├── ChatInterface.jsx, ChatBox.jsx, LayoutPicker.jsx,
+│   │       │   HybridPdfViewer.jsx                               # Chat (split/focus layouts) + PDF viewer
+│   │       └── Header.jsx, Footer.jsx, ErrorBoundary.jsx, ui.jsx # Shared UI
+│   ├── .env.template           # Frontend env template
+│   ├── package.json            # Node.js dependencies and scripts
+│   ├── tailwind.config.js      # Tailwind configuration
+│   └── vite.config.js          # Vite config (dev server on port 3000)
+│
+├── screenshots/                 # README images
+├── start-production.bat / .sh   # Production startup scripts
+└── README.md
 ```
+
+**How it works:** the upload endpoint extracts text from the PDF, splits it into chunks and builds a TF-IDF index. For each question, `/chat` retrieves the most similar chunks by cosine similarity and sends them as context to Google Gemini to generate the answer.
 
 ## 🚀 Production Deployment
 

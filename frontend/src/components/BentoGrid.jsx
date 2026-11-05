@@ -112,13 +112,6 @@ function ChatStage() {
 
   return (
     <div ref={ref} className="flex min-h-[440px] flex-col items-center justify-center px-4 pb-16 pt-14">
-      <div className="pill absolute left-[7%] top-[9%] [animation:float_6s_ease-in-out_infinite]">
-        <b>5</b> passages retrieved
-      </div>
-      <div className="pill absolute right-[7%] top-[16%] [animation:float_7s_ease-in-out_-2s_infinite]">
-        <span className="h-2 w-2 rounded-full bg-mint" /> Gemini
-      </div>
-
       <div className="w-full max-w-[460px] overflow-hidden rounded-[22px] bg-white shadow-[0_40px_60px_-30px_rgba(20,60,140,.55),0_0_0_1px_rgba(255,255,255,.8)_inset]">
         <div className="flex items-center gap-2 border-b border-ink/[.06] px-4 py-3">
           <FileText className="h-4 w-4 text-tomato" />

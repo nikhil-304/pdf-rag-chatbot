@@ -1,7 +1,7 @@
 # backend/rag_store.py
 import os
 from typing import List, Tuple
-import PyPDF2
+from pypdf import PdfReader
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 import numpy as np
@@ -54,7 +54,7 @@ class RAGStore:
         """Return list of (page_number, text) for the PDF."""
         texts = []
         with open(path, "rb") as f:
-            reader = PyPDF2.PdfReader(f)
+            reader = PdfReader(f)
             for i, page in enumerate(reader.pages, start=1):
                 text = page.extract_text() or ""
                 texts.append((i, text))

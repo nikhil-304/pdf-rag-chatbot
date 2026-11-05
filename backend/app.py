@@ -1,11 +1,16 @@
 from flask import Flask, request, jsonify
 from flask_cors import CORS
+from flask_limiter import Limiter
+from flask_limiter.util import get_remote_address
 import os
-import google.generativeai as genai
+import hashlib
+import time
+from google import genai
 from dotenv import load_dotenv
 from werkzeug.utils import secure_filename
 from rag_store import RAGStore
 import logging
+import magic
 
 # Load API key from .env
 load_dotenv()
@@ -17,24 +22,37 @@ if not api_key:
 
 app = Flask(__name__)
 
-# Configure CORS with environment-specific origins
+# Configure CORS with environment-specific origins (strict, no wildcard in production)
 cors_origins = os.getenv(
     "CORS_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000"
 ).split(",")
-CORS(app, origins=cors_origins)
+CORS(app, origins=[origin.strip() for origin in cors_origins])
 
-# Configure logging
+# Configure structured logging
 logging.basicConfig(
     level=logging.INFO if os.getenv("FLASK_ENV") == "production" else logging.DEBUG,
-    format="%(asctime)s %(levelname)s %(name)s %(message)s",
+    format="%(asctime)s | %(levelname)s | %(name)s | %(message)s",
+    datefmt="%Y-%m-%d %H:%M:%S",
 )
 logger = logging.getLogger(__name__)
 
+# Rate Limiter (in-memory storage, no Redis needed)
+limiter = Limiter(
+    key_func=get_remote_address,
+    app=app,
+    default_limits=["200 per hour"],
+    storage_uri="memory://",
+)
+
 # Configure Gemini
-genai.configure(api_key=api_key)
+genai_client = genai.Client(api_key=api_key)
 
 # Initialize RAG store
 rag_store = RAGStore()
+
+# Simple in-memory response cache {cache_key: {"answer": ..., "sources": ..., "timestamp": ...}}
+RESPONSE_CACHE = {}
+CACHE_TTL_SECONDS = int(os.getenv("CACHE_TTL_SECONDS", 86400))  # 24 hours default
 
 # Configure upload folder
 UPLOAD_FOLDER = os.getenv("UPLOAD_FOLDER", "uploads")
@@ -54,7 +72,7 @@ def load_existing_pdfs():
             pdf_files = [
                 f for f in os.listdir(UPLOAD_FOLDER) if f.lower().endswith(".pdf")
             ]
-            print(f"Found {len(pdf_files)} existing PDF files: {pdf_files}")
+            logger.info(f"Found {len(pdf_files)} existing PDF files: {pdf_files}")
 
             # Only load if there are PDFs and we don't have documents already indexed
             if pdf_files and len(rag_store.doc_texts) == 0:
@@ -63,7 +81,7 @@ def load_existing_pdfs():
 
                 for pdf_file in pdf_files:
                     filepath = os.path.join(UPLOAD_FOLDER, pdf_file)
-                    print(f"Indexing existing PDF: {pdf_file}")
+                    logger.info(f"Indexing existing PDF: {pdf_file}")
 
                     try:
                         # Test if file can be read
@@ -72,31 +90,32 @@ def load_existing_pdfs():
 
                         # Index the PDF
                         rag_store.index_pdf(filepath, pdf_file)
-                        print(f"Successfully indexed {pdf_file}")
+                        logger.info(f"Successfully indexed {pdf_file}")
 
                     except Exception as pdf_error:
-                        print(f"Error indexing {pdf_file}: {pdf_error}")
+                        logger.error(f"Error indexing {pdf_file}: {pdf_error}")
                         continue
 
-                print(f"Loaded {len(rag_store.doc_texts)} document chunks total")
-                print(f"Vectorizer created: {rag_store.vectorizer is not None}")
+                logger.info(f"Loaded {len(rag_store.doc_texts)} document chunks total")
+                logger.info(
+                    f"Vectorizer created: {rag_store.vectorizer is not None}"
+                )
 
                 # Test retrieval if we have documents
                 if len(rag_store.doc_texts) > 0:
                     test_results = rag_store.retrieve("test", top_k=1)
-                    print(f"Test retrieval returned {len(test_results)} results")
+                    logger.debug(
+                        f"Test retrieval returned {len(test_results)} results"
+                    )
             else:
-                print(
+                logger.info(
                     "Skipping auto-load: either no PDFs found or documents already indexed"
                 )
         else:
-            print(f"Uploads folder {UPLOAD_FOLDER} does not exist")
+            logger.warning(f"Uploads folder {UPLOAD_FOLDER} does not exist")
 
     except Exception as e:
-        print(f"Error loading existing PDFs: {e}")
-        import traceback
-
-        traceback.print_exc()
+        logger.error(f"Error loading existing PDFs: {e}", exc_info=True)
 
 
 # Load existing PDFs on startup
@@ -110,9 +129,50 @@ def allowed_file(filename):
     return "." in filename and filename.rsplit(".", 1)[1].lower() in ALLOWED_EXTENSIONS
 
 
+def verify_pdf_magic(file_stream):
+    """Verify file is actually a PDF by checking its magic bytes (file signature)."""
+    file_stream.seek(0)
+    file_header = file_stream.read(2048)
+    file_stream.seek(0)
+    mime = magic.from_buffer(file_header, mime=True)
+    return mime == "application/pdf"
+
+
+def get_cache_key(query: str, filename: str) -> str:
+    """Generate a cache key from query + filename."""
+    raw = f"{query.strip().lower()}|{filename}"
+    return hashlib.sha256(raw.encode()).hexdigest()
+
+
+def get_cached_response(cache_key: str):
+    """Return cached response if it exists and hasn't expired."""
+    if cache_key in RESPONSE_CACHE:
+        entry = RESPONSE_CACHE[cache_key]
+        if time.time() - entry["timestamp"] < CACHE_TTL_SECONDS:
+            return entry
+        else:
+            del RESPONSE_CACHE[cache_key]
+    return None
+
+
+def set_cached_response(cache_key: str, answer: str, sources: list):
+    """Store response in cache."""
+    RESPONSE_CACHE[cache_key] = {
+        "answer": answer,
+        "sources": sources,
+        "timestamp": time.time(),
+    }
+
+
 @app.route("/")
 def home():
     return {"message": "Hello from Flask & Gemini RAG Chat"}
+
+
+@app.route("/health", methods=["GET"])
+def health():
+    """Health check endpoint for uptime monitoring."""
+    return jsonify({"status": "healthy", "uptime": "ok"}), 200
 
 
 @app.route("/status", methods=["GET"])
@@ -164,23 +224,24 @@ def sync_rag_with_files():
         # Remove documents that no longer exist in the uploads folder
         for filename in indexed_files:
             if filename not in actual_files:
-                print(f"Removing {filename} from index (file no longer exists)")
+                logger.info(f"Removing {filename} from index (file no longer exists)")
                 rag_store.remove_document(filename)
 
         # Index new files that aren't in the RAG store yet
         for filename in actual_files:
             if not rag_store.is_document_indexed(filename):
                 filepath = os.path.join(UPLOAD_FOLDER, filename)
-                print(f"Indexing new file: {filename}")
+                logger.info(f"Indexing new file: {filename}")
                 rag_store.index_pdf(filepath, filename)
 
-        print(f"Sync complete. Indexed files: {rag_store.indexed_files}")
+        logger.debug(f"Sync complete. Indexed files: {rag_store.indexed_files}")
 
     except Exception as e:
-        print(f"Error syncing RAG with files: {e}")
+        logger.error(f"Error syncing RAG with files: {e}", exc_info=True)
 
 
 @app.route("/upload", methods=["POST"])
+@limiter.limit("3 per day")
 def upload_pdf():
     try:
         if "file" not in request.files:
@@ -194,14 +255,26 @@ def upload_pdf():
         replace_all = request.form.get("replace_all", "true").lower() == "true"
 
         if file and allowed_file(file.filename):
+            # Verify the file is actually a PDF using magic bytes
+            if not verify_pdf_magic(file.stream):
+                logger.warning(
+                    f"Rejected upload from {request.remote_addr}: "
+                    f"file '{file.filename}' failed magic number check"
+                )
+                return jsonify(
+                    {"error": "Invalid file content. The file is not a valid PDF."}
+                ), 400
+
             filename = secure_filename(file.filename)
             filepath = os.path.join(UPLOAD_FOLDER, filename)
 
             # If replace_all is true, clear all previous documents and files
             if replace_all:
-                print("Replacing all previous documents...")
+                logger.info("Replacing all previous documents...")
                 # Clear all indexed documents
                 rag_store.clear_all_documents()
+                # Invalidate cache when documents change
+                RESPONSE_CACHE.clear()
 
                 # Delete all files in uploads folder except the new one
                 if os.path.exists(UPLOAD_FOLDER):
@@ -210,15 +283,20 @@ def upload_pdf():
                             existing_path = os.path.join(UPLOAD_FOLDER, existing_file)
                             try:
                                 os.remove(existing_path)
-                                print(f"Removed previous file: {existing_file}")
+                                logger.info(f"Removed previous file: {existing_file}")
                             except Exception as e:
-                                print(f"Error removing {existing_file}: {e}")
+                                logger.error(f"Error removing {existing_file}: {e}")
 
             # Save the new file
             file.save(filepath)
 
             # Index the PDF with RAG store
             rag_store.index_pdf(filepath, filename)
+
+            logger.info(
+                f"Upload successful | ip={request.remote_addr} | file={filename} | "
+                f"chunks={len(rag_store.doc_texts)}"
+            )
 
             return jsonify(
                 {
@@ -233,10 +311,12 @@ def upload_pdf():
             return jsonify({"error": error_msg}), 400
 
     except Exception as e:
+        logger.error(f"Upload error | ip={request.remote_addr} | error={e}")
         return jsonify({"error": str(e)}), 500
 
 
 @app.route("/chat", methods=["POST"])
+@limiter.limit("10 per minute")
 def chat():
     try:
         data = request.json
@@ -249,15 +329,15 @@ def chat():
         # First, sync RAG store with actual files in uploads folder
         sync_rag_with_files()
 
-        # Debug: Check if we have any documents indexed
-        print(f"Number of indexed documents: {len(rag_store.doc_texts)}")
-        print(f"Query: {query}")
-        print(f"Indexed files: {rag_store.indexed_files}")
+        logger.debug(
+            f"Chat request | ip={request.remote_addr} | query={query[:50]}... | "
+            f"indexed_docs={len(rag_store.doc_texts)}"
+        )
 
         # Check if we have any documents at all
         if len(rag_store.doc_texts) == 0:
             # Try to reload PDFs in case they weren't loaded on startup
-            print("No documents found, trying to reload PDFs...")
+            logger.info("No documents found, trying to reload PDFs...")
             load_existing_pdfs()
 
             if len(rag_store.doc_texts) == 0:
@@ -269,24 +349,29 @@ def chat():
                             "then I can answer questions about their content.",
                             "sources": [],
                             "context_used": False,
-                            "debug_info": {
-                                "total_docs": 0,
-                                "has_vectorizer": False,
-                                "upload_folder_exists": os.path.exists(UPLOAD_FOLDER),
-                                "files_in_upload": (
-                                    os.listdir(UPLOAD_FOLDER)
-                                    if os.path.exists(UPLOAD_FOLDER)
-                                    else []
-                                ),
-                            },
                         }
                     ),
                     200,
                 )
 
+        # Check response cache before calling Gemini
+        current_files = ",".join(sorted(rag_store.indexed_files))
+        cache_key = get_cache_key(query, current_files)
+        cached = get_cached_response(cache_key)
+        if cached:
+            logger.info(f"Cache hit | ip={request.remote_addr} | query={query[:50]}...")
+            return jsonify(
+                {
+                    "answer": cached["answer"],
+                    "sources": cached["sources"],
+                    "context_used": True,
+                    "cached": True,
+                }
+            )
+
         # Retrieve relevant documents using RAG
         relevant_docs = rag_store.retrieve(query, top_k=k)
-        print(f"Retrieved {len(relevant_docs)} relevant documents")
+        logger.debug(f"Retrieved {len(relevant_docs)} relevant documents")
 
         # Prepare context for Gemini
         context = ""
@@ -342,19 +427,51 @@ def chat():
 
 Please provide a helpful and accurate answer based on the information provided. If the context doesn't contain relevant information, please say so and provide a general response."""
 
-        model = genai.GenerativeModel("gemini-2.5-flash-lite")
-        response = model.generate_content(prompt)
+        # Call Gemini with graceful error handling for API failures
+        try:
+            response = genai_client.models.generate_content(
+                model="gemini-2.5-flash-lite", contents=prompt
+            )
+            answer_text = response.text
+        except Exception as gemini_error:
+            logger.error(
+                f"Gemini API error | ip={request.remote_addr} | error={gemini_error}"
+            )
+            return jsonify(
+                {
+                    "error": "The AI service is temporarily unavailable. Please try again in a moment.",
+                    "sources": sources,
+                    "context_used": len(relevant_docs) > 0,
+                }
+            ), 503
+
+        # Cache the successful response
+        set_cached_response(cache_key, answer_text, sources)
 
         return jsonify(
             {
-                "answer": response.text,
+                "answer": answer_text,
                 "sources": sources,
                 "context_used": len(relevant_docs) > 0,
             }
         )
 
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        logger.error(f"Chat error | ip={request.remote_addr} | error={e}", exc_info=True)
+        return jsonify({"error": "An internal error occurred. Please try again."}), 500
+
+
+@app.errorhandler(429)
+def ratelimit_handler(e):
+    logger.warning(f"Rate limit exceeded | ip={request.remote_addr} | endpoint={request.path}")
+    return jsonify(
+        {"error": "Daily limit reached. Please come back tomorrow!"}
+    ), 429
+
+
+@app.errorhandler(413)
+def too_large(e):
+    return jsonify({"error": "File too large. Maximum size is 10MB."}), 413
 
 
 if __name__ == "__main__":
