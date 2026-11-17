@@ -3,6 +3,8 @@ import React, { useEffect, useId, useState } from "react";
 export const AUTHOR = {
   name: "Nikhil Shrivastava",
   url: "https://www.linkedin.com/in/nikhil304/",
+  github: "https://github.com/nikhil-304",
+  x: "https://x.com/NikhilShri304",
 };
 
 /** Shared easing/spring presets so every surface moves the same way. */

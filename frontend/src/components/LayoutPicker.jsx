@@ -18,9 +18,9 @@ function SplitPreview() {
   return (
     <div className="flex h-full gap-1.5 p-2">
       <div className="flex w-[46%] flex-col justify-end gap-1.5 rounded-lg bg-bg p-2">
-        <Pop delay={0} className="ml-auto h-3 w-[70%] rounded-full bubble-me" />
+        <Pop delay={0} className="ml-auto h-3 w-[70%] rounded-full bg-ink/[.16]" />
         <Pop delay={0.5} className="h-6 w-[85%] rounded-xl bg-ink/[.09]" />
-        <Pop delay={1.1} className="ml-auto h-3 w-[55%] rounded-full bubble-me" />
+        <Pop delay={1.1} className="ml-auto h-3 w-[55%] rounded-full bg-ink/[.16]" />
         <div className="mt-1 h-3.5 rounded-full bg-white shadow-[0_0_0_1px_rgb(var(--ink)/.1)]" />
       </div>
       <div className="relative flex-1 overflow-hidden rounded-lg bg-white p-2.5 shadow-[0_0_0_1px_rgb(var(--ink)/.08)]">
@@ -48,7 +48,7 @@ function FocusPreview() {
         <span className="h-3.5 w-3 rounded-[3px] bg-tomato" />
         <span className="h-1.5 flex-1 rounded-full bg-white/50" />
       </Pop>
-      <Pop delay={0.5} className="ml-auto h-3 w-[58%] rounded-full bubble-me" />
+      <Pop delay={0.5} className="ml-auto h-3 w-[58%] rounded-full bg-ink/[.16]" />
       <Pop delay={1.1} className="mr-auto h-8 w-[78%] rounded-xl bg-ink/[.09]" />
       <div className="mt-1 flex h-4 w-[82%] items-center rounded-full bg-white px-2 shadow-[0_0_0_1px_rgb(var(--ink)/.1)]">
         <span className="h-1.5 w-1/3 rounded-full bg-ink/[.12]" />

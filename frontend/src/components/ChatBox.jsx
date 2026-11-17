@@ -1,7 +1,11 @@
 import React, { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { ArrowUp, Bookmark, BookOpen, CalendarClock, FileText, ListChecks, Lightbulb, PanelRightOpen, TriangleAlert } from "lucide-react";
+import { ArrowUp, BookOpen, CalendarClock, Check, Copy, FileText, ListChecks, Lightbulb, PanelRightOpen, TriangleAlert } from "lucide-react";
 import { askQuestion } from "../api";
+import { adsEnabled, makerCardEnabled } from "../ads";
+import AdCard from "./AdCard";
+import MakerCard from "./MakerCard";
+import TipJar from "./TipJar";
 import { Logo, Kbd, ease, formatBytes } from "./ui";
 
 /* ── tiny markdown: **bold**, `code`, bullets, numbered lists, headings ── */
@@ -21,7 +25,7 @@ function inline(text) {
   return out;
 }
 
-function Markdown({ text }) {
+function Markdown({ text, tail }) {
   const blocks = [];
   let list = null;
   const flush = () => {
@@ -52,19 +56,29 @@ function Markdown({ text }) {
   return (
     <div className="prose-chat">
       {blocks.map((b, i) => {
-        if (b.type === "ul") return <ul key={i}>{b.items.map((t, j) => <li key={j}>{inline(t)}</li>)}</ul>;
-        if (b.type === "ol") return <ol key={i}>{b.items.map((t, j) => <li key={j}>{inline(t)}</li>)}</ol>;
-        if (b.type === "h") return <h4 key={i}>{inline(b.text)}</h4>;
-        return <p key={i}>{inline(b.text)}</p>;
+        const end = i === blocks.length - 1 ? tail : null;
+        const item = (t, j) => (
+          <li key={j}>
+            {inline(t)}
+            {j === b.items.length - 1 && end}
+          </li>
+        );
+        if (b.type === "ul") return <ul key={i}>{b.items.map(item)}</ul>;
+        if (b.type === "ol") return <ol key={i}>{b.items.map(item)}</ol>;
+        if (b.type === "h") return <h4 key={i}>{inline(b.text)}{end}</h4>;
+        return <p key={i}>{inline(b.text)}{end}</p>;
       })}
     </div>
   );
 }
 
 /** Reveals text word by word so replies feel written, not dumped. */
-function Typed({ text, onTick }) {
+function Typed({ text, onTick, onDone, tail }) {
   const words = useRef(text.split(/(\s+)/));
   const [n, setN] = useState(0);
+  useEffect(() => {
+    if (n >= words.current.length) onDone?.();
+  }, [n]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const total = words.current.length;
     if (n >= total) return;
@@ -75,7 +89,7 @@ function Typed({ text, onTick }) {
     }, 16);
     return () => clearTimeout(t);
   }, [n, onTick]);
-  return <Markdown text={words.current.slice(0, n).join("")} />;
+  return <Markdown text={words.current.slice(0, n).join("")} tail={n >= words.current.length ? tail : null} />;
 }
 
 
@@ -87,52 +101,37 @@ const SUGGESTIONS = [
   { t: "Quiz me on this", Icon: Lightbulb, c: "lilac", r: -2.5 },
 ];
 
-const PHASES = ["Searching passages", "Reading the closest matches", "Writing an answer"];
-const card = "shadow-[0_0_0_1px_rgb(var(--ink)/.07),0_18px_36px_-22px_rgb(var(--ink)/.4)]";
+const PHASES = ["Searching passages", "Reading the closest matches", "Thinking", "Writing the answer"];
 
-/** A little page being scanned while the answer is found. */
+/** While an answer is being prepared: one quiet shimmering line that moves through the stages. */
 function Thinking() {
   const [i, setI] = useState(0);
   useEffect(() => {
-    const t = setInterval(() => setI((v) => Math.min(v + 1, PHASES.length - 1)), 1500);
+    const t = setInterval(() => setI((v) => Math.min(v + 1, PHASES.length - 1)), 1700);
     return () => clearInterval(t);
   }, []);
   return (
     <motion.div
-      initial={{ opacity: 0, y: 14, scale: 0.96 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, y: -8, transition: { duration: 0.2 } }}
-      className={`flex w-fit items-center gap-4 rounded-[22px] bg-white py-3 pl-3.5 pr-6 ${card}`}
+      role="status"
+      aria-live="polite"
+      initial={{ opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, transition: { duration: 0.2 } }}
+      transition={{ duration: 0.35, ease }}
+      className="py-1"
     >
-      <div className="relative h-[52px] w-[40px] shrink-0 overflow-hidden rounded-md bg-paper ring-1 ring-ink/10">
-        {[7, 15, 23, 31, 39].map((y, k) => (
-          <span key={y} className="absolute left-1.5 h-[3px] rounded-full bg-ink/20" style={{ top: y, width: k % 2 ? "55%" : "75%" }} />
-        ))}
-        <motion.span
-          className="absolute inset-x-0 top-0 h-3 bg-gradient-to-b from-sun/0 via-sun/80 to-sun/0"
-          animate={{ y: [-6, 46, -6] }}
-          transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
-        />
-      </div>
-      <div>
-        <AnimatePresence mode="wait">
-          <motion.p
-            key={i}
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.25 }}
-            className="shimmer-text text-[14.5px] font-semibold"
-          >
-            {PHASES[i]}…
-          </motion.p>
-        </AnimatePresence>
-        <div className="mt-1.5 flex gap-1">
-          {PHASES.map((_, k) => (
-            <motion.span key={k} className="h-1 rounded-full" animate={{ width: k <= i ? 22 : 8, backgroundColor: k <= i ? "rgb(31 143 255)" : "rgb(20 17 15 / .12)" }} />
-          ))}
-        </div>
-      </div>
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.p
+          key={i}
+          initial={{ opacity: 0, y: 5 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -5 }}
+          transition={{ duration: 0.25 }}
+          className="shimmer-text text-[15.5px] font-medium"
+        >
+          {PHASES[i]}…
+        </motion.p>
+      </AnimatePresence>
     </motion.div>
   );
 }
@@ -178,8 +177,6 @@ const msgIn = {
   transition: { type: "spring", stiffness: 360, damping: 26 },
 };
 
-const TAB_COLORS = ["sun", "sky", "mint", "pink", "lilac"];
-
 /** The attached PDF: a red page tile + name. Used in the composer and above the first question. */
 function PdfTile() {
   return (
@@ -189,55 +186,73 @@ function PdfTile() {
   );
 }
 
-/** An answer is a page torn from a notebook: ruled lines, a margin, tape, and folder tabs for the cited pages. */
-function Answer({ m, onCite, followTyping }) {
-    return (
-    <motion.article
-      initial={{ opacity: 0, y: -34, scale: 0.96 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      transition={{ type: "spring", stiffness: 200, damping: 18 }}
-      className="relative mt-4"
+/** Copy the answer as plain text. */
+function CopyButton({ text }) {
+  const [done, setDone] = useState(false);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setDone(true);
+      setTimeout(() => setDone(false), 1600);
+    } catch {
+      /* clipboard blocked: nothing to do */
+    }
+  };
+  return (
+    <button
+      onClick={copy}
+      aria-label={done ? "Copied" : "Copy answer"}
+      className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2 text-[12.5px] font-medium text-faint transition-colors hover:bg-ink/[.06] hover:text-ink"
     >
-      {/* cited pages stick out of the top like folder tabs */}
-      {m.sources?.length > 0 && (
-        <div className="absolute -top-[25px] right-9 z-0 flex items-end gap-1.5">
-          {m.sources.map((s, i) => {
-            const c = TAB_COLORS[i % TAB_COLORS.length];
-            return (
-              <motion.button
-                key={`${s.filename}-${s.page}`}
-                onClick={() => onCite?.(Number(s.page) || 1)}
-                title={`${s.filename} — jump to page ${s.page}`}
-                initial={{ y: 26, opacity: 0 }}
-                animate={{ y: 0, opacity: 1 }}
-                transition={{ delay: 0.3 + i * 0.1, type: "spring", stiffness: 380, damping: 16 }}
-                className="flex h-[30px] items-center gap-1 rounded-t-xl px-3.5 pb-2 text-[12.5px] font-bold"
-                style={{ background: `rgb(var(--${c}))`, color: c === "sun" || c === "mint" ? "rgb(var(--ink))" : "#fff" }}
-              >
-                <Bookmark className="h-3 w-3" strokeWidth={2.6} />
-                p.{s.page}
-              </motion.button>
-            );
-          })}
-        </div>
-      )}
+      {done ? <Check className="h-4 w-4 text-ok" strokeWidth={2.4} /> : <Copy className="h-4 w-4" strokeWidth={2} />}
+      {done && <span className="text-ok">Copied</span>}
+    </button>
+  );
+}
 
-      <div className="note-card relative z-10 overflow-hidden rounded-[18px] pb-5 shadow-[0_0_0_1px_rgb(var(--ink)/.08),0_26px_36px_-24px_rgb(var(--ink)/.5)]">
-        {/* tape */}
-        <span className="absolute -top-1 left-1/2 h-[18px] w-24 -translate-x-1/2 bg-sun/55 shadow-[0_1px_2px_rgb(var(--ink)/.12)]" />
-        {/* punch holes + margin line */}
-        {[18, 50, 82].map((t) => (
-          <span key={t} className="absolute left-3 h-3 w-3 rounded-full bg-bg shadow-[inset_0_1px_2px_rgb(var(--ink)/.25)]" style={{ top: `${t}%` }} />
+/** A small citation pill, shown inline at the end of the answer. Clicking it opens that page. */
+function SourceChip({ s, showName, onCite }) {
+  return (
+    <button
+      onClick={() => onCite?.(Number(s.page) || 1)}
+      title={`${s.filename}, page ${s.page}`}
+      className="mx-0.5 inline-flex max-w-[260px] translate-y-[-1px] items-center gap-1.5 whitespace-nowrap rounded-full bg-ink/[.07] px-2.5 py-[3px] align-middle text-[12px] font-medium leading-none text-ink/70 transition-colors hover:bg-ink/[.13] hover:text-ink"
+    >
+      <FileText className="h-3.5 w-3.5 shrink-0 text-ink/50" strokeWidth={2} />
+      <span className="truncate">
+        {showName ? `${s.filename} · ` : ""}p.{s.page}
+      </span>
+    </button>
+  );
+}
+
+/** An answer: one plain white box with source pills at the end of the text; the copy button sits under it. */
+function Answer({ m, onCite, followTyping, showAd, question, onAdShown }) {
+  const [typed, setTyped] = useState(!m.fresh);
+  const sources = [...(m.sources || [])].sort((a, b) => (Number(a.page) || 0) - (Number(b.page) || 0));
+  const oneFile = new Set(sources.map((x) => x.filename)).size === 1;
+  const tail =
+    sources.length > 0 ? (
+      <>
+        {" "}
+        {sources.map((x, i) => (
+          <SourceChip key={`${x.filename}-${x.page}`} s={x} showName={!oneFile || i === 0} onCite={onCite} />
         ))}
-        <span className="absolute inset-y-0 left-[52px] w-px bg-tomato/40" />
+      </>
+    ) : null;
+  return (
+    <motion.article initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease }}>
+      <div className="min-w-0">
+        {m.fresh ? <Typed text={m.text} onTick={followTyping} onDone={() => setTyped(true)} tail={tail} /> : <Markdown text={m.text} tail={tail} />}
 
-        <div className="flex items-center gap-2 pb-[14px] pl-[68px] pr-5 pt-5 text-[11px] font-extrabold uppercase tracking-[.2em] text-faint">
-          <Logo size={16} />
-          Answer
-        </div>
-        <div className="note-rules pl-[68px] pr-6">
-          {m.fresh ? <Typed text={m.text} onTick={followTyping} /> : <Markdown text={m.text} />}
-        </div>
+        {typed && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.4 }} className="-ml-2 mt-2 flex items-center">
+            <CopyButton text={m.text} />
+          </motion.div>
+        )}
+
+        {/* sponsored / maker slot: only under the latest answer, and only once it has finished writing */}
+        {showAd && typed && (adsEnabled() ? <AdCard question={question} onShown={onAdShown} /> : <MakerCard onShown={onAdShown} />)}
       </div>
     </motion.article>
   );
@@ -257,6 +272,8 @@ export default function ChatBox({ enabled, messages, addMessage, onCite, attachm
   const followTyping = () => stick.current && toBottom(false);
 
   const visible = messages.filter((m) => m.role !== "System" || m.tone === "error");
+  const showAds = adsEnabled() || makerCardEnabled();
+  const lastAnswerIdx = messages.reduce((acc, m, i) => (m.role === "Assistant" ? i : acc), -1);
 
   // only follow the conversation once there is one (the welcome screen must stay at the top)
   useEffect(() => {
@@ -354,7 +371,7 @@ export default function ChatBox({ enabled, messages, addMessage, onCite, attachm
                       </span>
                     </motion.button>
                   )}
-                  <div className="max-w-[86%] whitespace-pre-wrap break-words rounded-[24px] rounded-br-md bubble-me px-[18px] py-3 text-[15px] leading-relaxed text-white shadow-[0_14px_20px_-14px_rgba(10,123,255,.8)]">
+                  <div className="max-w-[86%] whitespace-pre-wrap break-words rounded-[22px] rounded-br-lg bg-ink/[.06] px-[18px] py-2.5 text-[15.5px] leading-relaxed text-ink">
                     {m.text}
                   </div>
                 </motion.div>
@@ -367,7 +384,19 @@ export default function ChatBox({ enabled, messages, addMessage, onCite, attachm
                 </motion.div>
               ) : null;
 
-            return <Answer key={m.id} m={m} onCite={onCite} followTyping={followTyping} />;
+            const idx = messages.indexOf(m);
+            const asked = [...messages.slice(0, idx)].reverse().find((x) => x.role === "You")?.text || "";
+            return (
+              <Answer
+                key={m.id}
+                m={m}
+                onCite={onCite}
+                followTyping={followTyping}
+                showAd={showAds && idx === lastAnswerIdx && !loading}
+                question={asked}
+                onAdShown={() => setTimeout(() => stick.current && toBottom(), 60)}
+              />
+            );
           })}
 
           <AnimatePresence>{loading && <Thinking key="thinking" />}</AnimatePresence>
@@ -378,8 +407,7 @@ export default function ChatBox({ enabled, messages, addMessage, onCite, attachm
       <div className="shrink-0 px-5 pb-4 pt-1">
         <div className="mx-auto max-w-[720px]">
           <div className="group relative rounded-[30px] p-[2px]">
-            <span className="glow-ring pointer-events-none absolute inset-0 rounded-[30px] opacity-0 blur-[1px] transition-opacity duration-500 group-focus-within:opacity-100" />
-            <div className="relative rounded-[28px] bg-white p-2 shadow-[0_0_0_1px_rgb(var(--ink)/.08),0_24px_40px_-22px_rgb(var(--ink)/.4)]">
+            <div className="relative rounded-[28px] bg-white p-2 shadow-[0_0_0_1px_rgb(var(--ink)/.08),0_24px_40px_-22px_rgb(var(--ink)/.4)] transition-shadow duration-300 group-focus-within:shadow-[0_0_0_1px_rgb(var(--ink)/.28),0_24px_40px_-22px_rgb(var(--ink)/.4)]">
               <AnimatePresence initial={false}>
                 {stripVisible && (
                   <motion.button
@@ -434,6 +462,7 @@ export default function ChatBox({ enabled, messages, addMessage, onCite, attachm
             <span className="inline-flex items-center gap-1.5"><Kbd>↵</Kbd> send</span>
             <span className="inline-flex items-center gap-1.5"><Kbd>⇧ ↵</Kbd> new line</span>
           </p>
+          <TipJar />
         </div>
       </div>
     </div>

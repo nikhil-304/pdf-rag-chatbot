@@ -231,28 +231,28 @@
 
 /* ───────── Chat prose ───────── */
 .prose-chat {
-  font-size: 15px;
-  line-height: 1.7;
-  color: rgb(var(--ink) / 0.85);
+  font-size: 15.5px;
+  line-height: 1.75;
+  color: rgb(var(--ink) / 0.9);
   overflow-wrap: anywhere;
 }
 .prose-chat > * + * {
-  margin-top: 0.75em;
+  margin-top: 0.9em;
 }
 .prose-chat strong {
   color: rgb(var(--ink));
   font-weight: 650;
-  background: linear-gradient(transparent 62%, rgb(var(--sun) / 0.45) 62%);
 }
 .prose-chat code {
-  font-size: 0.86em;
-  padding: 0.12em 0.4em;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.87em;
+  padding: 0.14em 0.42em;
   border-radius: 6px;
   background: rgb(var(--ink) / 0.06);
 }
 .prose-chat ul,
 .prose-chat ol {
-  padding-left: 1.3em;
+  padding-left: 1.45em;
 }
 .prose-chat ul {
   list-style: none;
@@ -263,36 +263,32 @@
 .prose-chat ul li::before {
   content: "";
   position: absolute;
-  left: -1.1em;
-  top: 0.62em;
-  width: 7px;
-  height: 7px;
+  left: -1.05em;
+  top: 0.78em;
+  width: 5px;
+  height: 5px;
   border-radius: 99px;
-  background: rgb(var(--sky));
-}
-.prose-chat ul li:nth-child(3n + 2)::before {
-  background: rgb(var(--tomato));
-}
-.prose-chat ul li:nth-child(3n)::before {
-  background: rgb(var(--mint));
+  background: rgb(var(--ink) / 0.4);
 }
 .prose-chat ol {
   list-style: decimal;
 }
 .prose-chat ol li::marker {
-  color: rgb(var(--sky));
-  font-size: 0.9em;
+  color: rgb(var(--ink) / 0.5);
   font-weight: 600;
 }
 .prose-chat li + li {
-  margin-top: 0.4em;
+  margin-top: 0.45em;
 }
 .prose-chat h4 {
-  font-weight: 700;
-  font-size: 1.08em;
+  font-weight: 650;
+  font-size: 1.04em;
   color: rgb(var(--ink));
-  margin-top: 1.1em;
-  letter-spacing: -0.025em;
+  margin-top: 1.5em;
+  letter-spacing: -0.015em;
+}
+.prose-chat > :first-child {
+  margin-top: 0;
 }
 
 /* Lenis smooth scroll */
@@ -432,51 +428,8 @@ html.lenis, html.lenis body { height: auto; }
 /* ───────── Chat desk ───────── */
 .desk {
   background-color: rgb(var(--bg));
-  background-image: radial-gradient(60% 50% at 0% 0%, rgb(var(--sky) / 0.1), transparent 70%),
-    radial-gradient(50% 45% at 100% 100%, rgb(var(--pink) / 0.1), transparent 70%),
-    radial-gradient(rgb(var(--ink) / 0.09) 1px, transparent 1.2px);
-  background-size: auto, auto, 24px 24px;
-}
-.glow-ring {
-  background: linear-gradient(100deg, rgb(var(--sky)), rgb(var(--lilac)), rgb(var(--pink)), rgb(var(--sun)), rgb(var(--mint)), rgb(var(--sky)));
-  background-size: 300% 100%;
-  animation: ringShift 5s linear infinite;
-}
-@keyframes ringShift {
-  to {
-    background-position: -300% 0;
-  }
 }
 .fade-y {
   -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 20px, #000 calc(100% - 20px), transparent 100%);
   mask-image: linear-gradient(to bottom, transparent 0, #000 20px, #000 calc(100% - 20px), transparent 100%);
-}
-
-/* ───────── Notebook answer ───────── */
-.note-card {
-  background: #fffdf7;
-}
-.note-rules {
-  background-image: repeating-linear-gradient(to bottom, transparent 0 27px, rgb(var(--sky) / 0.2) 27px 28px);
-}
-.note-rules .prose-chat {
-  font-size: 15.5px;
-  line-height: 28px;
-}
-.note-rules .prose-chat > * + * {
-  margin-top: 28px;
-}
-.note-rules .prose-chat li + li {
-  margin-top: 0;
-}
-.note-rules .prose-chat h4 {
-  line-height: 28px;
-  margin-top: 28px;
-  font-size: 1.1em;
-}
-.note-rules .prose-chat > :first-child {
-  margin-top: 0;
-}
-.note-rules .prose-chat ul li::before {
-  top: 10px;
 }

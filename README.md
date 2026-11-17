@@ -183,6 +183,37 @@ FLASK_ENV=production
 VITE_API_BASE=https://your-backend-url.com
 ```
 
+## 💼 The slot under every answer
+
+A card appears under the **latest answer only**, once it has finished typing. By default it is a **"Built by … · open to full-time roles & freelance work"** quiet one-line strip (`frontend/src/components/MakerCard.jsx`) with the maker's LinkedIn, GitHub and X buttons (set in `AUTHOR` in `frontend/src/components/ui.jsx`). Visitors can dismiss it.
+
+**See and test it with no backend** (uses the built-in mock server):
+
+```bash
+cd frontend
+npm install
+npm run dev:mock        # then open http://localhost:3000, upload any PDF, ask something
+```
+
+Flags: `VITE_MAKER_CARD=0` (or `?maker=0` while testing) hides the maker card.
+
+### Optional: sponsored ads
+
+The same slot can show a sponsored card, always labelled **Ad** (`AdCard.jsx`; ads and matching in `frontend/src/ads.js`). It is off by default. Turn it on with `VITE_ADS_ENABLED=1`, or add `?ads=1` to the URL to preview. `?ad=ledgerly` forces a specific demo ad (`northwind`, `ledgerly`, `clauseable`, `signly`, `pdftoolkit`).
+
+The bundled ads are **demo ads from made-up brands, so they earn nothing**. To earn, replace them in `ads.js` with real sponsors or affiliate links (keep `rel="sponsored"` and the "Ad" label), or plug in an ad network. Matching uses only the user's question, locally in the browser. Never send PDF contents to advertisers.
+
+### Tip jar
+
+A small "Support the project" row sits under the chat box. **It stays hidden until you configure it**, so add either (or both) to `frontend/.env.local` (and to your host's environment variables for production):
+
+```bash
+VITE_TIP_URL=https://ko-fi.com/yourname      # Ko-fi, Buy Me a Coffee, GitHub Sponsors, …
+VITE_UPI_ID=yourname@okaxis                  # optional: a UPI ID, no platform account needed
+```
+
+To preview before you have either, run `npm run dev:mock` and add `?tip=https://ko-fi.com/demo&upi=demo@upi` to the URL. That override only works in dev; production builds ignore it on purpose.
+
 ## 🔐 Security Features
 
 - ✅ Environment variables for API keys

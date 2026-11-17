@@ -119,29 +119,34 @@ function ChatStage() {
           <span className="ml-auto rounded-full bg-mint/15 px-2 py-0.5 text-[10.5px] font-semibold text-[#0b9a6c]">indexed</span>
         </div>
         <div className="flex min-h-[210px] flex-col gap-4 p-5">
-          <div className="ml-auto max-w-[85%] rounded-[18px] rounded-br-md bubble-me px-4 py-2.5 text-[14px] text-white">
+          <div className="ml-auto max-w-[85%] rounded-[18px] rounded-br-md bg-ink/[.07] px-4 py-2.5 text-[14px] text-ink">
             <span className={phase === "typing" ? "caret" : ""}>{s.q.slice(0, q)}</span>
             {q === 0 && <span className="invisible">.</span>}
           </div>
           {phase === "thinking" && (
             <div className="flex items-center gap-1.5 pl-1">
               {[0, 1, 2].map((i) => (
-                <span key={i} className="h-2 w-2 rounded-full bg-sky" style={{ animation: `typing 1s ${i * 0.15}s infinite` }} />
+                <span key={i} className="h-2 w-2 rounded-full bg-ink/35" style={{ animation: `typing 1s ${i * 0.15}s infinite` }} />
               ))}
             </div>
           )}
           {(phase === "answering" || phase === "done") && (
-            <div>
-              <p className={`text-[14.5px] leading-snug text-ink/85 ${phase === "answering" ? "caret" : ""}`}>{words.slice(0, a).join(" ")}</p>
-              {phase === "done" && (
-                <span
-                  className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-sky/10 px-2.5 py-1 text-[11.5px] font-semibold text-sky"
-                  style={{ animation: "pop .5s var(--spring) both" }}
-                >
-                  <FileText className="h-3 w-3" />
-                  {s.cite}
-                </span>
-              )}
+            <div className="flex gap-2.5">
+              <span className="mt-0.5 shrink-0">
+                <Logo size={22} />
+              </span>
+              <p className={`min-w-0 text-[14.5px] leading-snug text-ink/85 ${phase === "answering" ? "caret" : ""}`}>
+                {words.slice(0, a).join(" ")}
+                {phase === "done" && (
+                  <span
+                    className="ml-1.5 inline-flex translate-y-[-1px] items-center gap-1 whitespace-nowrap rounded-full bg-ink/[.07] px-2 py-[3px] align-middle text-[11px] font-medium leading-none text-ink/70"
+                    style={{ animation: "pop .5s var(--spring) both" }}
+                  >
+                    <FileText className="h-3 w-3 text-ink/50" />
+                    {s.file} · {s.cite.replace(" ", "")}
+                  </span>
+                )}
+              </p>
             </div>
           )}
         </div>
