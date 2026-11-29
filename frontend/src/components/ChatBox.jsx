@@ -219,9 +219,8 @@ function SourceChip({ s, showName, onCite }) {
       className="mx-0.5 inline-flex max-w-[260px] translate-y-[-1px] items-center gap-1.5 whitespace-nowrap rounded-full bg-ink/[.07] px-2.5 py-[3px] align-middle text-[12px] font-medium leading-none text-ink/70 transition-colors hover:bg-ink/[.13] hover:text-ink"
     >
       <FileText className="h-3.5 w-3.5 shrink-0 text-ink/50" strokeWidth={2} />
-      <span className="truncate">
-        {showName ? `${s.filename} · ` : ""}p.{s.page}
-      </span>
+      {showName && <span className="min-w-0 truncate">{s.filename}</span>}
+      <span className="shrink-0">{showName ? `· p.${s.page}` : `p.${s.page}`}</span>
     </button>
   );
 }

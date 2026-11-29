@@ -111,20 +111,20 @@ function ChatBar({ uploadedFile, onUploadNewPdf, onClearDocuments, layout, onLay
     >
       <div className="mx-auto flex h-[56px] max-w-[1180px] items-center justify-between gap-3 rounded-full bg-white/90 py-2 pl-3 pr-2 shadow-[0_0_0_1px_rgb(var(--ink)/.06),0_20px_40px_-24px_rgb(var(--ink)/.35)] backdrop-blur-md">
         <div className="flex min-w-0 items-center gap-3">
-          <button onClick={onUploadNewPdf} aria-label="Back to start" className="transition-transform duration-500 hover:rotate-[-8deg] hover:scale-110">
+          <button onClick={onUploadNewPdf} aria-label="Back to start" className="shrink-0 transition-transform duration-500 hover:rotate-[-8deg] hover:scale-110">
             <Logo size={32} />
           </button>
           <Chip
             onClick={onFileClick}
-            title={onFileClick ? "Open document" : undefined}
-            className={`flex min-w-0 items-center gap-2 rounded-full bg-ink/[.05] py-1.5 pl-3 pr-3.5 ${onFileClick ? "cursor-pointer transition-colors hover:bg-ink/[.1]" : ""}`}
+            title={uploadedFile?.name ? (onFileClick ? `Open ${uploadedFile.name}` : uploadedFile.name) : undefined}
+            className={`flex min-w-0 max-w-full items-center gap-2 rounded-full bg-ink/[.05] py-1.5 pl-3 pr-3.5 sm:max-w-[340px] md:max-w-[420px] ${onFileClick ? "cursor-pointer transition-colors hover:bg-ink/[.1]" : ""}`}
           >
-            <span className="truncate text-[13.5px] font-semibold">{uploadedFile?.name || "document.pdf"}</span>
-            {uploadedFile && <span className="tnum hidden text-[11.5px] text-faint sm:inline">{formatBytes(uploadedFile.size)}</span>}
+            <span className="min-w-0 truncate text-[13.5px] font-semibold">{uploadedFile?.name || "document.pdf"}</span>
+            {uploadedFile && <span className="tnum hidden shrink-0 whitespace-nowrap text-[11.5px] text-faint sm:inline">{formatBytes(uploadedFile.size)}</span>}
           </Chip>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           {onLayout && <LayoutSwitch layout={layout} onLayout={onLayout} />}
           {onFlip && (
             <button onClick={onFlip} className="btn hidden !px-3 lg:inline-flex" title="Swap sides" aria-label="Swap chat and PDF sides">

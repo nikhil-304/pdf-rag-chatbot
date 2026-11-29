@@ -86,11 +86,14 @@ function App() {
   }
 
   return (
-    <AnimatePresence mode="wait">
+    <>
       {phase !== "chat" ? (
         <motion.div
-          key="landing"
-          exit={{ opacity: 0, scale: 0.985, filter: "blur(10px)" }}
+          animate={
+            phase === "ingesting"
+              ? { scale: 0.965, filter: "blur(8px)" }
+              : { scale: 1, filter: "blur(0px)" }
+          }
           transition={{ duration: 0.45, ease }}
         >
           <LandingPage
@@ -99,15 +102,9 @@ function App() {
             onError={setError}
             onClearError={() => setError("")}
           />
-          <AnimatePresence>{phase === "ingesting" && <IngestOverlay key="ingest" file={uploadedFile} />}</AnimatePresence>
         </motion.div>
       ) : (
-        <motion.div
-          key="chat"
-          initial={{ opacity: 0, scale: 1.02 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.7, ease }}
-        >
+        <div key="chat">
           <ChatInterface
             messages={messages}
             addMessage={addMessage}
@@ -119,9 +116,14 @@ function App() {
             layout={layout}
             onLayout={setLayout}
           />
-        </motion.div>
+        </div>
       )}
-    </AnimatePresence>
+
+      {/* Top-level overlay so it dissolves directly over the entering ChatInterface */}
+      <AnimatePresence>
+        {phase === "ingesting" && <IngestOverlay key="ingest" file={uploadedFile} />}
+      </AnimatePresence>
+    </>
   );
 }
 

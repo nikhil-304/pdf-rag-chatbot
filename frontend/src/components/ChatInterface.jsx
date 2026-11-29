@@ -83,7 +83,7 @@ const ChatInterface = ({ messages, addMessage, chatEnabled, uploadedFile, pdfUrl
           layout="position"
           initial={{ opacity: 0, x: flip ? 24 : -24 }}
           animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.9, ease, delay: 0.15 }}
+          transition={{ duration: 0.95, ease, delay: 0.05 }}
           className={`min-w-0 flex-col ${focus ? "flex w-full" : `lg:flex ${tab === "chat" ? "flex" : "hidden"} w-full lg:w-[var(--split)]`} ${
             dragging ? "" : "lg:transition-[width] lg:duration-500 lg:ease-out"
           }`}
@@ -124,7 +124,7 @@ const ChatInterface = ({ messages, addMessage, chatEnabled, uploadedFile, pdfUrl
               layout="position"
               initial={{ opacity: 0, x: flip ? -24 : 24 }}
               animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.9, ease, delay: 0.25 }}
+              transition={{ duration: 0.95, ease, delay: 0.12 }}
               className={`min-w-0 flex-1 p-3 lg:flex ${flip ? "lg:pr-0" : "lg:pl-0"} ${tab === "doc" ? "flex" : "hidden"} ${dragging ? "pointer-events-none" : ""}`}
             >
               <HybridPdfViewer pdfUrl={pdfUrl} fileName={uploadedFile?.name} page={page} />

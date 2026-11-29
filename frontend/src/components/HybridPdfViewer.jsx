@@ -23,10 +23,10 @@ const HybridPdfViewer = ({ pdfUrl, fileName, page = 1 }) => {
 
   return (
     <div className="flex h-full w-full flex-col overflow-hidden rounded-[26px] bg-white shadow-[0_0_0_1px_rgb(var(--ink)/.09),0_30px_60px_-30px_rgb(var(--ink)/.3)]">
-      <div className="flex h-11 shrink-0 items-center justify-between border-b border-ink/[.06] px-4">
+      <div className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-ink/[.06] px-4">
         <div className="flex min-w-0 items-center gap-2">
           <FileText className="h-4 w-4 shrink-0 text-tomato" />
-          <span className="truncate text-[13px] font-medium">{fileName || "document.pdf"}</span>
+          <span title={fileName || "document.pdf"} className="min-w-0 truncate text-[13px] font-medium">{fileName || "document.pdf"}</span>
           <AnimatePresence mode="wait">
             {page > 1 && (
               <motion.span
@@ -35,14 +35,14 @@ const HybridPdfViewer = ({ pdfUrl, fileName, page = 1 }) => {
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.8 }}
                 transition={{ type: "spring", stiffness: 500, damping: 26 }}
-                className="tnum rounded-md bg-sky/12 px-2 py-0.5 text-[11.5px] font-semibold text-sky"
+                className="tnum shrink-0 whitespace-nowrap rounded-md bg-sky/12 px-2 py-0.5 text-[11.5px] font-semibold text-sky"
               >
                 Page {page}
               </motion.span>
             )}
           </AnimatePresence>
         </div>
-        <div className="flex items-center gap-0.5">
+        <div className="flex shrink-0 items-center gap-0.5">
           {[
             [() => window.open(pdfUrl, "_blank"), ExternalLink, "Open in new tab"],
             [download, Download, "Download"],
