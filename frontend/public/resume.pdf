@@ -1,0 +1,47 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>
+endobj
+4 0 obj
+<< /Length 627 >>
+stream
+BT
+/F1 18 Tf
+50 750 Td
+(Nikhil Shrivastava - Resume) Tj
+/F1 11 Tf
+0 -28 Td
+(Full-Stack & AI Engineer | LinkedIn: linkedin.com/in/nikhil304 | GitHub: github.com/nikhil-304) Tj
+0 -26 Td
+(Summary: Builder of production-ready RAG applications, interactive React interfaces, and Python backends.) Tj
+0 -24 Td
+(Projects: PDF RAG Chat - AI-powered document Q&A with Google Gemini, TF-IDF retrieval, and page-pinned citations.) Tj
+0 -22 Td
+(Skills: React, Tailwind CSS, Framer Motion, Python, Flask, scikit-learn, pypdf, Google Gemini API.) Tj
+0 -24 Td
+(Note: Replace frontend/public/resume.pdf with your own resume PDF anytime.) Tj
+ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000000919 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+989
+%%EOF

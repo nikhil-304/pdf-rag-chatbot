@@ -2,7 +2,8 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import Header from "./Header";
 import PdfUpload from "./PdfUpload";
-import CyclingWord from "./CyclingWord";
+import DraggableResumePdf from "./DraggableResumePdf";
+import MorphingChatWord from "./MorphingChatWord";
 import FlowStream from "./FlowStream";
 import BentoGrid from "./BentoGrid";
 import Footer from "./Footer";
@@ -10,7 +11,7 @@ import { DropOverlay, Toast } from "./Overlays";
 import { ease } from "./ui";
 import config from "../config";
 
-const LINES = ["Ask your PDFs", "anything."];
+const LINES = ["Chat with your", "PDFs"];
 
 const word = {
   hidden: { opacity: 0, y: "0.6em", rotate: 2 },
@@ -28,7 +29,9 @@ function validate(f) {
 
 const LandingPage = ({ onFile, error, onError, onClearError }) => {
   const input = useRef(null);
+  const dropZoneRef = useRef(null);
   const [dragging, setDragging] = useState(false);
+  const [resumeHover, setResumeHover] = useState(false);
   const depth = useRef(0);
 
   // used by the nav button and by dropping a file anywhere: go straight to chatting
@@ -107,11 +110,26 @@ const LandingPage = ({ onFile, error, onError, onClearError }) => {
           </div>
 
           <div className="relative mx-auto max-w-[860px]">
-            <h1 className="display text-[clamp(52px,8.6vw,108px)]">
+            <h1 className="display relative z-20 text-[clamp(52px,8.6vw,108px)]">
               {LINES.map((w, i) => (
                 <span key={w} className="block">
-                  <motion.span custom={i} variants={word} initial="hidden" animate="show" className="relative inline-block">
-                    {i === LINES.length - 1 ? <CyclingWord /> : w}
+                  <motion.span custom={i} variants={word} initial="hidden" animate="show" className="relative inline-flex items-center justify-center">
+                    {i === 0 ? (
+                      <>
+                        <MorphingChatWord />
+                        <span>&nbsp;with your</span>
+                      </>
+                    ) : (
+                      <>
+                        {w}
+                        <DraggableResumePdf
+                          dropZoneRef={dropZoneRef}
+                          onHoverDropZone={setResumeHover}
+                          onDropResume={accept}
+                          onError={onError}
+                        />
+                      </>
+                    )}
                   </motion.span>
                 </span>
               ))}
@@ -134,7 +152,7 @@ const LandingPage = ({ onFile, error, onError, onClearError }) => {
             >
               <FlowStream />
               <div className="relative z-10">
-                <PdfUpload validate={validate} onStart={accept} />
+                <PdfUpload validate={validate} onStart={accept} zoneRef={dropZoneRef} externalHover={resumeHover} />
               </div>
               <p className="mt-5 text-[13.5px] text-faint">No sign-up · PDFs up to 10 MB · or drop a file anywhere on this page</p>
             </motion.div>

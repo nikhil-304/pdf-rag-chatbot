@@ -364,8 +364,12 @@ html.lenis, html.lenis body { height: auto; }
   transition: border-color 0.3s, background 0.4s;
   background: radial-gradient(300px circle at var(--mx) var(--my), rgb(var(--sky) / 0.08), transparent 65%);
 }
-.dropzone.is-idle:hover::before {
-  border-color: rgb(var(--sky) / 0.7);
+.dropzone.is-idle:hover::before,
+.dropzone.is-hovered::before {
+  border-color: rgb(var(--sky) / 0.85);
+}
+.dropzone.is-hovered::before {
+  background: rgb(var(--sky) / 0.05);
 }
 
 @keyframes fill {
@@ -385,6 +389,12 @@ html.lenis, html.lenis body { height: auto; }
 .bubble-me {
   color: #fff;
   background: linear-gradient(180deg, #45a8ff 0%, #0a7bff 100%);
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.25) inset;
+}
+
+.bubble-pdf {
+  color: #fff;
+  background: linear-gradient(180deg, #ff6c5f 0%, #d3231d 100%);
   box-shadow: 0 1px 0 rgb(255 255 255 / 0.25) inset;
 }
 

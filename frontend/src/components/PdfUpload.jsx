@@ -24,11 +24,12 @@ function PdfSheet() {
  * The hero's main call to action. Choosing a file shows a confirm card with
  * "Start chatting"; dropping a file anywhere on the page skips straight to it.
  */
-export default function PdfUpload({ validate, onStart }) {
+export default function PdfUpload({ validate, onStart, zoneRef, externalHover = false }) {
   const [file, setFile] = useState(null);
   const [error, setError] = useState("");
   const input = useRef(null);
-  const zone = useRef(null);
+  const internalZone = useRef(null);
+  const zone = zoneRef || internalZone;
 
   const choose = (f) => {
     if (!f) return;
@@ -51,9 +52,12 @@ export default function PdfUpload({ validate, onStart }) {
     <div className="mx-auto w-full max-w-[560px]">
       <motion.div
         ref={zone}
+        animate={externalHover && !file ? { scale: 1.02, y: -4 } : { scale: 1, y: 0 }}
         whileHover={!file ? { y: -4, rotate: -0.4 } : {}}
         transition={{ type: "spring", stiffness: 260, damping: 18 }}
-        className={`dropzone ${!file ? "is-idle" : ""}`}
+        className={`dropzone ${!file ? "is-idle" : ""} ${
+          externalHover && !file ? "is-hovered ring-4 ring-sky/20" : ""
+        }`}
         onPointerMove={(e) => {
           const r = zone.current.getBoundingClientRect();
           zone.current.style.setProperty("--mx", `${e.clientX - r.left}px`);
@@ -75,10 +79,18 @@ export default function PdfUpload({ validate, onStart }) {
               className="group relative z-10 flex w-full flex-col items-center px-8 pb-9 pt-10 text-center"
             >
               <PdfSheet />
-              <p className="display text-[27px] leading-none">Drop a PDF here</p>
+              <p className="display text-[27px] leading-none">
+                {externalHover ? "Drop Nikhil's Resume" : "Drop a PDF here"}
+              </p>
               <p className="mt-3 text-[14.5px] text-dim">
-                or <span className="font-semibold text-ink underline decoration-sky decoration-2 underline-offset-4">browse files</span>
-                <span className="mx-2 text-faint">·</span>up to {config.MAX_FILE_SIZE / 1024 / 1024} MB
+                {externalHover ? (
+                  <span className="font-semibold text-sky">Release to start chatting with it</span>
+                ) : (
+                  <>
+                    or <span className="font-semibold text-ink underline decoration-sky decoration-2 underline-offset-4">browse files</span>
+                    <span className="mx-2 text-faint">·</span>up to {config.MAX_FILE_SIZE / 1024 / 1024} MB
+                  </>
+                )}
               </p>
             </motion.button>
           ) : (
