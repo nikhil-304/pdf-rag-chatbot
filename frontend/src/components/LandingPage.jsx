@@ -160,7 +160,7 @@ const LandingPage = ({ onFile, error, onError, onClearError }) => {
         </section>
 
         <BentoGrid onPick={pick} />
-        <Footer />
+        <Footer onPick={pick} />
       </div>
 
       <DropOverlay show={dragging} />

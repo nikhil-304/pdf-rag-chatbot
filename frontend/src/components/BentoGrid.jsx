@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { FileText, Check, ArrowRight, ArrowDown, Sparkles } from "lucide-react";
+import { FileText, Check, ArrowDown, ArrowUpRight } from "lucide-react";
 import { useInView, ease, Logo } from "./ui";
 import { Spark } from "./Mascots";
+import CreatorSpotlight from "./CreatorSpotlight";
 
 /* ──────────────────────────────────────────────────────────
    Tile shell. Heights come from content, so the masonry staggers.
@@ -43,6 +44,9 @@ const SCENARIOS = [
     q: "Summarize the key findings from Q3.",
     a: "Revenue grew 18% quarter over quarter, led by the enterprise tier. Churn fell to 2.1%, the lowest in six quarters.",
     cite: "p. 7",
+    cmd: 'grep -iE "summar|finding.*q3" *.pdf',
+    qk: ["key findings", "Q3"],
+    ak: ["18%", "2.1%"],
   },
   {
     tab: "Find a clause",
@@ -50,6 +54,9 @@ const SCENARIOS = [
     q: "What is the termination notice period?",
     a: "Either party may terminate with 60 days written notice. In the first 12 months, it's 90 days.",
     cite: "p. 12",
+    cmd: 'grep -iE "terminat.*notice" *.pdf',
+    qk: ["termination", "notice period"],
+    ak: ["60 days", "90 days"],
   },
   {
     tab: "Explain",
@@ -57,14 +64,42 @@ const SCENARIOS = [
     q: "Why use multi-head attention?",
     a: "It lets the model attend to different representation subspaces at once, which a single head would average away.",
     cite: "p. 4",
+    cmd: 'grep -i "multi.?head" *.pdf',
+    qk: ["multi-head attention"],
+    ak: ["different representation subspaces"],
   },
 ];
+
+const esc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/* keywords get a soft blue marker that sweeps in */
+function Marked({ text, keys, lit, onBlue }) {
+  const re = new RegExp(`(${keys.map(esc).join("|")})`, "g");
+  return text.split(re).map((part, i) => {
+    const k = keys.indexOf(part);
+    if (k < 0) return <React.Fragment key={i}>{part}</React.Fragment>;
+    const bg = onBlue ? "rgb(255 255 255 / .28)" : "rgb(var(--sky) / .16)";
+    return (
+      <span
+        key={i}
+        className={`rounded-[5px] px-[3px] font-semibold ${onBlue ? "text-white" : "text-sky"}`}
+        style={{
+          backgroundImage: `linear-gradient(${bg}, ${bg})`,
+          backgroundRepeat: "no-repeat",
+          backgroundSize: lit ? "100% 100%" : "0% 100%",
+          transition: `background-size .5s var(--ease) ${k * 0.15}s`,
+        }}
+      >
+        {part}
+      </span>
+    );
+  });
+}
 
 function ChatStage() {
   const ref = useRef(null);
   const inView = useInView(ref);
   const [idx, setIdx] = useState(0);
-  const [pinned, setPinned] = useState(false);
   const [run, setRun] = useState(0);
   const [q, setQ] = useState(0);
   const [a, setA] = useState(0);
@@ -95,10 +130,8 @@ function ChatStage() {
           setA(w);
           if (w < words.length) return later(streamA, 36 + Math.random() * 40);
           setPhase("done");
-          later(() => {
-            if (pinned) setRun((n) => n + 1);
-            else setIdx((n) => (n + 1) % SCENARIOS.length);
-          }, 4200);
+          // always move on to the next scenario, even after a tab click
+          later(() => setIdx((n) => (n + 1) % SCENARIOS.length), 4200);
         };
         streamA();
       }, 1200);
@@ -108,45 +141,68 @@ function ChatStage() {
       dead = true;
       timers.forEach(clearTimeout);
     };
-  }, [idx, run, inView, pinned, s, words]);
+  }, [idx, run, inView, s, words]);
 
+  const typed = phase !== "typing";
   return (
-    <div ref={ref} className="flex min-h-[440px] flex-col items-center justify-center px-4 pb-16 pt-14">
-      <div className="w-full max-w-[460px] overflow-hidden rounded-[22px] bg-white shadow-[0_40px_60px_-30px_rgba(20,60,140,.55),0_0_0_1px_rgba(255,255,255,.8)_inset]">
-        <div className="flex items-center gap-2 border-b border-ink/[.06] px-4 py-3">
-          <FileText className="h-4 w-4 text-tomato" />
-          <span className="text-[13px] font-semibold">{s.file}</span>
-          <span className="ml-auto rounded-full bg-mint/15 px-2 py-0.5 text-[10.5px] font-semibold text-[#0b9a6c]">indexed</span>
+    <div ref={ref} className="relative flex min-h-[440px] flex-col items-center justify-center overflow-hidden px-5 pb-16 pt-12">
+      {/* soft light behind the conversation */}
+      <div className="pointer-events-none absolute left-1/2 top-[42%] h-[300px] w-[300px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/50 blur-3xl" />
+
+      <div className="relative flex w-full max-w-[400px] flex-col gap-5">
+        {/* the document, as a floating glass pill */}
+        <div className="mx-auto flex items-center gap-2 rounded-full bg-white/60 py-1.5 pl-2.5 pr-3 text-[12px] font-semibold text-ink/70 shadow-[0_8px_20px_-10px_rgba(20,60,140,.5),0_0_0_1px_rgba(255,255,255,.7)_inset] backdrop-blur-md">
+          <FileText className="h-3.5 w-3.5 text-tomato" />
+          <span key={s.file} style={{ animation: "pop .4s var(--spring) both" }}>{s.file}</span>
+          <span className="h-1.5 w-1.5 rounded-full bg-ok" />
         </div>
-        <div className="flex min-h-[210px] flex-col gap-4 p-5">
-          <div className="ml-auto max-w-[85%] rounded-[18px] rounded-br-md bg-ink/[.07] px-4 py-2.5 text-[14px] text-ink">
-            <span className={phase === "typing" ? "caret" : ""}>{s.q.slice(0, q)}</span>
-            {q === 0 && <span className="invisible">.</span>}
-          </div>
+
+        {/* you */}
+        <div
+          className="ml-auto max-w-[88%] rounded-[22px] rounded-br-[6px] px-4 py-3 text-[15px] font-medium leading-snug text-white [transform:rotate(.5deg)]"
+          style={{ background: "linear-gradient(160deg, #4aa8ff 0%, #1f7bff 55%, #1668f0 100%)", boxShadow: "0 22px 30px -16px rgba(22,104,240,.75), 0 1px 0 rgba(255,255,255,.45) inset" }}
+        >
+          <span className={phase === "typing" ? "caret" : ""}>
+            <Marked text={s.q.slice(0, q)} keys={s.qk} lit={typed} onBlue />
+          </span>
+          {q === 0 && <span className="invisible">.</span>}
+        </div>
+
+        <div className="min-h-[150px]">
           {phase === "thinking" && (
-            <div className="flex items-center gap-1.5 pl-1">
-              {[0, 1, 2].map((i) => (
-                <span key={i} className="h-2 w-2 rounded-full bg-ink/35" style={{ animation: `typing 1s ${i * 0.15}s infinite` }} />
-              ))}
+            <div className="flex items-center gap-3 pl-1" style={{ animation: "pop .4s var(--spring) both" }}>
+              <span className="relative grid h-9 w-9 place-items-center">
+                {[0, 1].map((i) => (
+                  <span key={i} className="absolute inset-0 rounded-full border-2 border-white/80" style={{ animation: `ping 1.6s ${i * 0.5}s ease-out infinite` }} />
+                ))}
+                <span className="h-3 w-3 rounded-full bg-white shadow-[0_0_18px_6px_rgba(255,255,255,.9)]" />
+              </span>
+              <span className="text-[13px] font-semibold text-ink/55">Reading {s.file}…</span>
             </div>
           )}
+
           {(phase === "answering" || phase === "done") && (
-            <div className="flex gap-2.5">
-              <span className="mt-0.5 shrink-0">
-                <Logo size={22} />
-              </span>
-              <p className={`min-w-0 text-[14.5px] leading-snug text-ink/85 ${phase === "answering" ? "caret" : ""}`}>
-                {words.slice(0, a).join(" ")}
-                {phase === "done" && (
-                  <span
-                    className="ml-1.5 inline-flex translate-y-[-1px] items-center gap-1 whitespace-nowrap rounded-full bg-ink/[.07] px-2 py-[3px] align-middle text-[11px] font-medium leading-none text-ink/70"
-                    style={{ animation: "pop .5s var(--spring) both" }}
-                  >
-                    <FileText className="h-3 w-3 text-ink/50" />
-                    {s.file} · {s.cite.replace(" ", "")}
-                  </span>
-                )}
-              </p>
+            <div
+              className="rounded-[22px] rounded-bl-[6px] bg-white/85 p-4 shadow-[0_28px_40px_-22px_rgba(20,60,140,.6),0_0_0_1px_rgba(255,255,255,.9)_inset] backdrop-blur-md [transform:rotate(-.5deg)]"
+              style={{ animation: "pop .5s var(--spring) both" }}
+            >
+              <div className="flex gap-2.5">
+                <span className="mt-0.5 shrink-0">
+                  <Logo size={22} />
+                </span>
+                <p className={`min-w-0 text-[14.5px] leading-[1.65] text-ink/85 ${phase === "answering" ? "caret" : ""}`}>
+                  <Marked text={words.slice(0, a).join(" ")} keys={s.ak} lit={phase === "done"} />
+                </p>
+              </div>
+              {phase === "done" && (
+                <span
+                  className="mt-3 ml-[34px] inline-flex items-center gap-1 rounded-full py-1 pl-2 pr-2.5 text-[11.5px] font-semibold text-sky"
+                  style={{ background: "rgb(var(--sky) / .12)", animation: "pop .5s var(--spring) both" }}
+                >
+                  <FileText className="h-3 w-3" />
+                  {s.file} · {s.cite}
+                </span>
+              )}
             </div>
           )}
         </div>
@@ -157,7 +213,6 @@ function ChatStage() {
           <button
             key={sc.tab}
             onClick={() => {
-              setPinned(true);
               setIdx(i);
               setRun((n) => n + 1);
             }}
@@ -173,6 +228,9 @@ function ChatStage() {
   );
 }
 
+/* shared glass look */
+const GLASS = "bg-white/60 backdrop-blur-md shadow-[0_14px_28px_-14px_rgba(20,40,90,.45),0_0_0_1px_rgba(255,255,255,.75)_inset]";
+
 /* ─────────────────────────────────────────────────────
    2 · Retrieval — the cursor is the query
    ───────────────────────────────────────────────────── */
@@ -185,6 +243,7 @@ function RetrievalStage() {
   const inView = useInView(wrap);
   const [hits, setHits] = useState({});
   const [probing, setProbing] = useState(false);
+  const [spot, setSpot] = useState(null);
 
   useEffect(() => {
     if (!inView || probing) return;
@@ -215,49 +274,69 @@ function RetrievalStage() {
     const next = {};
     scored.slice(0, 5).forEach(([i, sc]) => (next[i] = sc));
     setProbing(true);
+    setSpot({ x: px * 100, y: py * 100 });
     setHits(next);
   };
 
-  const top = Math.max(0, ...Object.values(hits));
+  const ranked = Object.entries(hits).sort((x, y) => y[1] - x[1]);
+  const rank = Object.fromEntries(ranked.map(([i], r) => [i, r + 1]));
+  const top = ranked.length ? ranked[0][1] : 0;
 
   return (
-    <div className="flex flex-col justify-center p-5">
-      <div className="pill mb-4">
-        top‑5 <b className="tnum">{top ? top.toFixed(2) : "—"}</b>
+    <div className="relative flex min-h-[380px] flex-col items-center justify-center gap-5 overflow-hidden p-5">
+      <div className="pointer-events-none absolute left-1/2 top-1/2 h-[280px] w-[280px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/50 blur-3xl" />
+      <div className={`relative flex items-center gap-2 rounded-full py-1.5 pl-3.5 pr-1.5 text-[12px] font-semibold text-ink/65 ${GLASS}`}>
+        closest passage
+        <span className="tnum rounded-full bg-ink px-2.5 py-0.5 text-white">{top ? top.toFixed(2) : "—"}</span>
       </div>
+
       <div
         ref={wrap}
         onPointerMove={onMove}
-        onPointerLeave={() => setProbing(false)}
-        className="mx-auto grid aspect-square w-full max-w-[300px] cursor-crosshair gap-[7px]"
+        onPointerLeave={() => {
+          setProbing(false);
+          setSpot(null);
+        }}
+        className="relative grid aspect-square w-full max-w-[290px] cursor-crosshair gap-[7px]"
         style={{ gridTemplateColumns: `repeat(${COLS}, 1fr)`, gridTemplateRows: `repeat(${ROWS}, 1fr)` }}
       >
+        <motion.div
+          className="pointer-events-none absolute z-0 h-24 w-24 -translate-x-1/2 -translate-y-1/2 rounded-full"
+          style={{ background: "radial-gradient(circle, rgb(255 140 60 / .55), transparent 70%)" }}
+          initial={false}
+          animate={{ left: `${spot ? spot.x : 50}%`, top: `${spot ? spot.y : 50}%`, opacity: spot ? 1 : 0, scale: spot ? 1 : 0.5 }}
+          transition={{ type: "spring", stiffness: 260, damping: 24 }}
+        />
         {Array.from({ length: N }, (_, i) => {
           const sc = hits[i] || 0;
           return (
             <motion.span
               key={i}
-              className="rounded-[7px]"
+              className="relative z-10 grid place-items-center rounded-[8px] text-[10px] font-bold text-white"
               initial={false}
               animate={{
-                backgroundColor: sc ? `rgb(255 90 54 / ${0.35 + sc * 0.65})` : "rgb(255 255 255 / 0.8)",
+                backgroundColor: sc ? `rgb(255 90 54 / ${0.45 + sc * 0.55})` : "rgb(255 255 255 / 0.55)",
                 scale: sc ? 1.05 + sc * 0.2 : 1,
-                rotate: sc ? ((i % 3) - 1) * 4 * sc : 0,
-                boxShadow: sc ? "0 10px 14px -8px rgb(255 90 54 / .6)" : "0 2px 0 rgb(255 255 255 / .5) inset",
+                boxShadow: sc ? "0 10px 18px -8px rgb(255 90 54 / .75), 0 0 0 1px rgb(255 255 255 / .5) inset" : "0 0 0 1px rgb(255 255 255 / .7) inset",
               }}
               transition={{ type: "spring", stiffness: 380, damping: 20 }}
-            />
+            >
+              {rank[i]}
+            </motion.span>
           );
         })}
       </div>
+      <p className="relative text-[11.5px] font-medium text-ink/45">{probing ? "ranked by similarity" : "move your cursor over the pages"}</p>
     </div>
   );
 }
 
 /* ─────────────────────────────────────────────────────
-   3 · Citations — a highlighter that follows your cursor
+   3 · Citations — a glass tag that follows the highlighted line
    ───────────────────────────────────────────────────── */
 const LINES = [74, 92, 60, 86, 68, 80, 48];
+const ROW_H = 17;
+const ROW_TOP = 46;
 
 function CitationStage() {
   const [active, setActive] = useState(3);
@@ -270,9 +349,13 @@ function CitationStage() {
   }, [touched]);
 
   return (
-    <div className="relative flex min-h-[250px] items-center justify-center p-6" onPointerLeave={() => setTouched(false)}>
-      <div className="relative w-full max-w-[250px] rounded-2xl bg-white p-5 shadow-[0_30px_40px_-24px_rgba(200,60,20,.5)] [transform:rotate(-2deg)]">
-        <div className="mb-3 h-2.5 w-20 rounded-full bg-ink/80" />
+    <div className="relative flex min-h-[290px] items-center justify-center overflow-hidden p-6" onPointerLeave={() => setTouched(false)}>
+      <div className="pointer-events-none absolute left-1/2 top-1/2 h-[260px] w-[260px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/50 blur-3xl" />
+      <div className={`relative w-full max-w-[250px] rounded-[22px] p-5 ${GLASS}`}>
+        <div className="mb-3 flex items-center gap-2">
+          <span className="h-2.5 w-20 rounded-full bg-ink/70" />
+          <span className="ml-auto h-2 w-6 rounded-full bg-ink/15" />
+        </div>
         {LINES.map((w, i) => (
           <div
             key={i}
@@ -289,12 +372,21 @@ function CitationStage() {
                 style={{ width: `${w + 6}%`, animation: "sweep .5s var(--ease) both" }}
               />
             )}
-            <span className="relative block h-[7px] rounded-full bg-ink/[.14]" style={{ width: `${w}%` }} />
+            <span className="relative block h-[7px] rounded-full bg-ink/[.16]" style={{ width: `${w}%` }} />
           </div>
         ))}
-        <span key={active} className="pill absolute -right-5 top-6" style={{ animation: "pop .5s var(--spring) both" }}>
-          p. <b>{(active % 5) + 3}</b>
-        </span>
+
+        <motion.div
+          className="absolute -right-6 z-10 flex items-center gap-1.5 rounded-full bg-ink py-1.5 pl-2.5 pr-2 text-[11.5px] font-semibold text-white shadow-[0_14px_22px_-10px_rgba(0,0,0,.6)]"
+          initial={false}
+          animate={{ top: ROW_TOP + active * ROW_H - 9 }}
+          transition={{ type: "spring", stiffness: 300, damping: 22 }}
+        >
+          <span key={active} style={{ animation: "pop .4s var(--spring) both" }}>
+            p. <b>{(active % 5) + 3}</b>
+          </span>
+          <ArrowUpRight className="h-3.5 w-3.5 text-white/70" strokeWidth={2.4} />
+        </motion.div>
       </div>
     </div>
   );
@@ -309,10 +401,11 @@ function SplitStage() {
   const [down, setDown] = useState(false);
 
   return (
-    <div className="flex min-h-[230px] items-center justify-center p-6">
+    <div className="relative flex min-h-[230px] items-center justify-center overflow-hidden p-6">
+      <div className="pointer-events-none absolute left-1/2 top-1/2 h-[240px] w-[240px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/50 blur-3xl" />
       <div
         ref={box}
-        className="relative flex h-[170px] w-full max-w-[420px] touch-none select-none overflow-hidden rounded-[20px] bg-white shadow-[0_30px_40px_-24px_rgba(20,60,140,.6)]"
+        className={`relative flex h-[170px] w-full max-w-[420px] touch-none select-none overflow-hidden rounded-[22px] ${GLASS}`}
         onPointerMove={(e) => {
           if (!down) return;
           const r = box.current.getBoundingClientRect();
@@ -322,10 +415,10 @@ function SplitStage() {
         onPointerLeave={() => setDown(false)}
       >
         <div className="space-y-2.5 overflow-hidden p-4" style={{ width: `${pct}%` }}>
-          <div className="ml-auto h-6 w-3/4 rounded-xl rounded-br-sm bg-ink" />
+          <div className="ml-auto h-6 w-3/4 rounded-xl rounded-br-sm" style={{ background: "linear-gradient(160deg,#4aa8ff,#1668f0)", boxShadow: "0 10px 14px -8px rgba(22,104,240,.8)" }} />
           <div className="h-3 w-full rounded-full bg-ink/10" />
           <div className="h-3 w-4/5 rounded-full bg-ink/10" />
-          <span className="inline-block rounded-full bg-sky/10 px-2 py-0.5 text-[10px] font-semibold text-sky">p. 4</span>
+          <span className="inline-block rounded-full bg-sky/15 px-2 py-0.5 text-[10px] font-semibold text-sky">p. 4</span>
         </div>
         <div
           onPointerDown={(e) => {
@@ -334,11 +427,11 @@ function SplitStage() {
           }}
           className="relative z-10 w-3 shrink-0 cursor-col-resize"
         >
-          <span className={`absolute inset-y-0 left-1/2 w-[2px] -translate-x-1/2 transition-colors ${down ? "bg-sky" : "bg-ink/10"}`} />
+          <span className={`absolute inset-y-0 left-1/2 w-[2px] -translate-x-1/2 transition-colors ${down ? "bg-sky" : "bg-white/80"}`} />
           <span className={`absolute left-1/2 top-1/2 h-8 w-[14px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-ink shadow-lg transition-transform ${down ? "scale-110" : ""}`} />
         </div>
-        <div className="flex-1 overflow-hidden bg-paper p-3">
-          <div className="h-full rounded-lg bg-white p-3 shadow-sm">
+        <div className="flex-1 overflow-hidden bg-white/35 p-3">
+          <div className="h-full rounded-lg bg-white/80 p-3 shadow-sm">
             <div className="mb-2 h-2 w-1/2 rounded-full bg-ink/70" />
             {[100, 90, 96, 70, 88].map((w, i) => (
               <div key={i} className={`mb-2 h-[5px] rounded-full ${i === 2 ? "bg-sun" : "bg-ink/10"}`} style={{ width: `${w}%` }} />
@@ -374,7 +467,7 @@ function PipelineStage() {
     <div ref={ref} className="flex min-h-[176px] items-center justify-center px-3 py-6">
       <div className="relative h-[136px] w-[300px] shrink-0">
         {/* the document */}
-        <div className="absolute left-0 top-0 h-[136px] w-[112px] rounded-[12px] bg-white shadow-[0_18px_24px_-14px_rgba(10,100,70,.6)]">
+        <div className={`absolute left-0 top-0 h-[136px] w-[112px] rounded-[16px] ${GLASS}`}>
           <div className="absolute left-2.5 top-3.5 h-[6px] w-10 rounded-full bg-ink/75" />
           {[0, 1, 2, 3, 4, 5].map((i) => (
             <div key={i} className="absolute left-2.5 h-[6px] rounded-full bg-ink/12" style={{ top: 34 + i * 16, width: i % 2 ? 76 : 88 }} />
@@ -399,8 +492,8 @@ function PipelineStage() {
           DA_COLORS.map((c, i) => (
             <motion.span
               key={c}
-              className="absolute z-10 h-3.5 w-3.5 rounded-[4px] shadow-md"
-              style={{ left: 104, top: DA_HL_Y[i] - 2, background: `rgb(var(--${c}))` }}
+              className="absolute z-10 h-3.5 w-3.5 rounded-[4px]"
+              style={{ left: 104, top: DA_HL_Y[i] - 2, background: `rgb(var(--${c}))`, boxShadow: `0 0 14px 3px rgb(var(--${c}) / .8)` }}
               initial={{ x: 0, y: 0, opacity: 0, scale: 0.6, rotate: 0 }}
               animate={{ x: [0, 40, 84], y: [0, (DA_ANS_Y[i] - DA_HL_Y[i]) * 0.4 - 14, DA_ANS_Y[i] - DA_HL_Y[i]], opacity: [0, 1, 1], scale: [0.6, 1.15, 0.9], rotate: [0, -12, 0] }}
               transition={{ duration: 0.8, ease: "easeInOut", delay: i * 0.12 }}
@@ -409,11 +502,21 @@ function PipelineStage() {
 
         {/* the answer */}
         <motion.div
-          className="absolute right-0 top-0 h-[136px] w-[124px] rounded-[14px] bg-white shadow-[0_18px_24px_-14px_rgba(10,100,70,.6)]"
+          className={`absolute right-0 top-0 h-[136px] w-[124px] rounded-[16px] ${GLASS}`}
           animate={{ scale: step === 3 ? 1.04 : 1 }}
           transition={{ type: "spring", stiffness: 300, damping: 16 }}
         >
-          <Sparkles className="absolute left-3 top-3 h-3.5 w-3.5 text-ink/40" strokeWidth={2.2} />
+          <div className="absolute left-3 top-3 flex gap-1">
+            {DA_COLORS.map((c, i) => (
+              <motion.span
+                key={c}
+                className="h-2.5 w-2.5 rounded-full"
+                style={{ background: `rgb(var(--${c}))`, boxShadow: `0 0 8px rgb(var(--${c}) / .7)` }}
+                animate={{ scale: step >= 3 ? 1 : 0.4, opacity: step >= 3 ? 1 : 0.35 }}
+                transition={{ type: "spring", stiffness: 420, damping: 14, delay: step >= 3 ? i * 0.12 : 0 }}
+              />
+            ))}
+          </div>
           {DA_COLORS.map((c, i) => (
             <motion.div
               key={c}
@@ -435,8 +538,15 @@ function PipelineStage() {
         </motion.div>
 
         {/* a soft arrow between them */}
-        <div className="absolute left-[118px] right-[130px] top-[66px] flex justify-center">
-          <ArrowRight className="h-4 w-4 text-ink/30" strokeWidth={2.4} />
+        <div className="absolute left-[118px] right-[130px] top-[62px] flex items-center justify-center gap-1">
+          {[0, 1, 2].map((i) => (
+            <motion.span
+              key={i}
+              className="h-1.5 w-1.5 rounded-full bg-white"
+              animate={{ opacity: step === 2 ? [0.3, 1, 0.3] : 0.55, scale: step === 2 ? [1, 1.4, 1] : 1 }}
+              transition={{ duration: 0.6, delay: i * 0.12, repeat: step === 2 ? Infinity : 0 }}
+            />
+          ))}
         </div>
       </div>
     </div>
@@ -490,7 +600,7 @@ function DropStage() {
 
         {/* a stand-in for the page */}
         <motion.div
-          className="relative h-[142px] w-[212px] overflow-hidden rounded-[16px] bg-white p-3.5 shadow-[0_24px_30px_-16px_rgba(60,80,0,.6)]"
+          className={`relative h-[142px] w-[212px] overflow-hidden rounded-[20px] p-3.5 ${GLASS}`}
           animate={{ scale: over ? 0.94 : 1, filter: over ? "blur(1.5px)" : "blur(0px)", opacity: over ? 0.85 : 1 }}
           transition={{ type: "spring", stiffness: 240, damping: 22 }}
         >
@@ -531,6 +641,22 @@ function DropStage() {
           </motion.div>
         </motion.div>
 
+        {/* confetti when it lands */}
+        {step === 4 &&
+          Array.from({ length: 10 }, (_, i) => {
+            const ang = (i / 10) * Math.PI * 2;
+            return (
+              <motion.span
+                key={i}
+                className="pointer-events-none absolute left-1/2 top-1/2 z-30 h-2 w-2 rounded-full"
+                style={{ background: ["#ff5a36", "#ffc83d", "#1f8fff", "#12a06a", "#ff6fae"][i % 5] }}
+                initial={{ x: 0, y: 0, opacity: 1, scale: 1 }}
+                animate={{ x: Math.cos(ang) * 96, y: Math.sin(ang) * 72, opacity: 0, scale: 0.4 }}
+                transition={{ duration: 0.8, ease: "easeOut" }}
+              />
+            );
+          })}
+
         {/* the file being dragged */}
         <motion.div
           className="pointer-events-none absolute left-1/2 top-1/2 z-20 -ml-[39px] -mt-[23px]"
@@ -538,7 +664,7 @@ function DropStage() {
           animate={pose}
           transition={step === 0 ? { duration: 0.01 } : { type: "spring", stiffness: 170, damping: 17 }}
         >
-          <div className="flex h-[46px] w-[78px] items-center gap-2 rounded-xl bg-white px-2.5 shadow-[0_20px_26px_-12px_rgba(60,80,0,.7)]">
+          <div className="flex h-[46px] w-[78px] items-center gap-2 rounded-xl bg-white/90 px-2.5 shadow-[0_20px_26px_-12px_rgba(60,80,0,.7),0_0_0_1px_rgba(255,255,255,.9)_inset]">
             <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-tomato text-white">
               <FileText className="h-4 w-4" strokeWidth={2.2} />
             </span>
@@ -651,44 +777,6 @@ function HowItWorks() {
 }
 
 /* ─────────────────────────────────────────────────────
-   Closing call to action
-   ───────────────────────────────────────────────────── */
-function Closing({ onPick }) {
-  return (
-    <section className="mx-auto max-w-[1200px] px-5 pt-32 sm:px-8">
-      <motion.div
-        initial={{ opacity: 0, y: 32, scale: 0.98 }}
-        whileInView={{ opacity: 1, y: 0, scale: 1 }}
-        viewport={{ once: true, margin: "0px 0px -10% 0px" }}
-        transition={{ duration: 1, ease }}
-        className="stage-sun relative overflow-hidden rounded-[40px] px-6 py-24 text-center"
-      >
-        <div className="pointer-events-none absolute inset-0 opacity-50" style={{ backgroundImage: "radial-gradient(rgb(255 255 255 / .9) 1.2px, transparent 1.5px)", backgroundSize: "20px 20px" }} />
-        <div className="relative">
-          <motion.div
-            className="mx-auto mb-8 w-fit drop-shadow-[0_24px_20px_rgba(160,30,25,.3)]"
-            initial={{ scale: 0.4, rotate: -20, opacity: 0 }}
-            whileInView={{ scale: 1, rotate: -6, opacity: 1 }}
-            viewport={{ once: true }}
-            transition={{ type: "spring", stiffness: 160, damping: 13, delay: 0.2 }}
-          >
-            <motion.div animate={{ y: [0, -8, 0] }} transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}>
-              <Logo size={96} />
-            </motion.div>
-          </motion.div>
-          <h2 className="h-section mx-auto max-w-[560px] text-[clamp(34px,5vw,58px)]">Got a PDF you've been avoiding?</h2>
-          <p className="mx-auto mt-4 max-w-[400px] text-[17px] text-ink/60">Drop it in. It's indexed in seconds.</p>
-          <motion.button onClick={onPick} whileHover={{ y: -3, rotate: -1 }} whileTap={{ scale: 0.96 }} className="btn btn-ink btn-lg mt-9">
-            Upload a PDF
-            <ArrowRight className="h-4 w-4" strokeWidth={2.4} />
-          </motion.button>
-        </div>
-      </motion.div>
-    </section>
-  );
-}
-
-/* ─────────────────────────────────────────────────────
    Section: masonry
    ───────────────────────────────────────────────────── */
 /* ─────────────────────────────────────────────────────
@@ -775,7 +863,7 @@ export default function BentoGrid({ onPick }) {
       </section>
 
       <HowItWorks />
-      <Closing onPick={onPick} />
+      <CreatorSpotlight onPick={onPick} />
     </>
   );
 }

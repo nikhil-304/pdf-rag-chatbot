@@ -338,6 +338,16 @@ html.lenis, html.lenis body { height: auto; }
     transform: scaleX(1);
   }
 }
+@keyframes ping {
+  from {
+    transform: scale(0.4);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+}
 @keyframes typing {
   30% {
     transform: translateY(-4px);
