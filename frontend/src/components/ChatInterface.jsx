@@ -52,7 +52,7 @@ const ChatInterface = ({ messages, addMessage, chatEnabled, uploadedFile, pdfUrl
   }, [focus]);
 
   return (
-    <div className="desk flex h-screen flex-col">
+    <div className="desk flex h-dvh flex-col">
       <Header
         onFileClick={focus ? () => setDrawer(true) : undefined}
         isLandingPage={false}

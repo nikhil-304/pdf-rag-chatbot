@@ -92,7 +92,7 @@ function App() {
           animate={
             phase === "ingesting"
               ? { scale: 0.965, filter: "blur(8px)" }
-              : { scale: 1, filter: "blur(0px)" }
+              : { scale: 1, filter: "none" }
           }
           transition={{ duration: 0.45, ease }}
         >
