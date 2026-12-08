@@ -16,13 +16,13 @@ function App() {
   const [pdfUrl, setPdfUrl] = useState(null);
   const [error, setError] = useState("");
   const urlRef = useRef(null);
-  // null until the user picks one on their first PDF; remembered after that
+  // focus is the default for everyone; whatever the user picks from the top bar is remembered
   const [layout, setLayoutState] = useState(() => {
     try {
       const v = localStorage.getItem("pdfchat.layout");
-      return v === "split" || v === "focus" ? v : null;
+      return v === "split" || v === "focus" ? v : "focus";
     } catch {
-      return null;
+      return "focus";
     }
   });
   const setLayout = (v) => {

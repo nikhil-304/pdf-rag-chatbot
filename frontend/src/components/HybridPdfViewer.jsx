@@ -1,8 +1,8 @@
 import React from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Download, ExternalLink, FileText } from "lucide-react";
+import { Download, ExternalLink, FileText, X } from "lucide-react";
 
-const HybridPdfViewer = ({ pdfUrl, fileName, page = 1 }) => {
+const HybridPdfViewer = ({ pdfUrl, fileName, page = 1, onClose }) => {
   if (!pdfUrl) {
     return (
       <div className="grid h-full w-full place-items-center rounded-[26px] bg-paper text-dim">
@@ -57,12 +57,22 @@ const HybridPdfViewer = ({ pdfUrl, fileName, page = 1 }) => {
               <Icon className="h-4 w-4" />
             </button>
           ))}
+          {onClose && (
+            <button
+              onClick={onClose}
+              title="Close"
+              aria-label="Close document"
+              className="ml-1 grid h-8 w-8 place-items-center rounded-full bg-ink/[.06] text-ink transition-colors hover:bg-ink/[.12]"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
         </div>
       </div>
       <iframe
         key={page}
         title={fileName || "PDF"}
-        src={`${pdfUrl}#page=${page}&toolbar=0&navpanes=0`}
+        src={`${pdfUrl}#page=${page}&view=FitH&toolbar=0&navpanes=0`}
         className="min-h-0 w-full flex-1 border-0 bg-paper"
       />
     </div>

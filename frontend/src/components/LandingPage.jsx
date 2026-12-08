@@ -110,7 +110,7 @@ const LandingPage = ({ onFile, error, onError, onClearError }) => {
           </div>
 
           <div className="relative mx-auto max-w-[860px]">
-            <h1 className="display relative z-20 text-[clamp(52px,8.6vw,108px)]">
+            <h1 className="display relative z-20 text-[clamp(38px,13vw,52px)] min-[480px]:text-[clamp(52px,8.6vw,108px)]">
               {LINES.map((w, i) => (
                 <span key={w} className="block">
                   <motion.span custom={i} variants={word} initial="hidden" animate="show" className="relative inline-flex items-center justify-center">
@@ -139,7 +139,7 @@ const LandingPage = ({ onFile, error, onError, onClearError }) => {
               initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.9, ease, delay: 0.6 }}
-              className="mx-auto mt-9 max-w-[470px] text-[18px] leading-[1.45] text-dim"
+              className="mx-auto mt-7 max-w-[470px] text-[15.5px] sm:mt-9 sm:text-[18px] leading-[1.45] text-dim"
             >
               Drop in a PDF and chat with it. Every answer points back to the exact page it came from.
             </motion.p>

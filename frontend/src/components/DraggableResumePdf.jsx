@@ -48,7 +48,7 @@ export default function DraggableResumePdf({ dropZoneRef, onHoverDropZone, onDro
   };
 
   return (
-    <span className="relative ml-3 inline-flex items-center align-middle sm:ml-5">
+    <span className="relative ml-5 inline-flex items-center align-middle">
       {/* Playful hand-drawn arrow + "drag me!" CTA to the right of the PDF (clear of line 1) */}
       <motion.span
         aria-hidden="true"
@@ -69,7 +69,7 @@ export default function DraggableResumePdf({ dropZoneRef, onHoverDropZone, onDro
                 delay: hasDragged ? 0.22 : 0.72,
               }
         }
-        className="pointer-events-none absolute left-[calc(100%+10px)] top-1/2 hidden -translate-y-1/2 select-none sm:flex"
+        className="pointer-events-none absolute left-[calc(100%+10px)] top-1/2 flex -translate-y-1/2 select-none"
       >
         <motion.span
           animate={dragging ? undefined : { y: [0, -3, 0], rotate: [0, -2, 0] }}
@@ -85,7 +85,7 @@ export default function DraggableResumePdf({ dropZoneRef, onHoverDropZone, onDro
               damping: 16,
               delay: dragging ? 0 : hasDragged ? 0.24 : 0.74,
             }}
-            className="translate-x-5 whitespace-nowrap rounded-full bg-sun/95 px-2.5 py-0.5 text-[11.5px] font-bold leading-tight tracking-[-0.01em] text-ink shadow-[0_4px_12px_-3px_rgb(var(--ink)/.2)] ring-1 ring-ink/10"
+            className="translate-x-5 max-[359px]:translate-x-0 whitespace-nowrap rounded-full bg-sun/95 px-2.5 py-0.5 text-[11.5px] font-bold leading-tight tracking-[-0.01em] text-ink shadow-[0_4px_12px_-3px_rgb(var(--ink)/.2)] ring-1 ring-ink/10"
           >
             drag me!
           </motion.span>
@@ -127,20 +127,6 @@ export default function DraggableResumePdf({ dropZoneRef, onHoverDropZone, onDro
         </motion.span>
       </motion.span>
 
-      {/* Mobile compact badge */}
-      <motion.span
-        aria-hidden="true"
-        initial={{ opacity: 0, scale: 0.65, y: 6 }}
-        animate={dragging ? { opacity: 0, scale: 0.75, y: 4 } : { opacity: 1, scale: 1, y: 0 }}
-        transition={
-          dragging
-            ? { duration: 0.15, ease }
-            : { type: "spring", stiffness: 460, damping: 18, delay: hasDragged ? 0.22 : 0.72 }
-        }
-        className="pointer-events-none absolute -bottom-5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-sun/95 px-2 py-0.5 text-[10px] font-bold tracking-tight text-ink shadow-sm ring-1 ring-ink/10 sm:hidden"
-      >
-        drag / tap
-      </motion.span>
 
       {/* Grabbable realistic PDF document */}
       <motion.div
@@ -157,7 +143,6 @@ export default function DraggableResumePdf({ dropZoneRef, onHoverDropZone, onDro
           scale: 1.14,
           rotate: -6,
           zIndex: 80,
-          boxShadow: "0 30px 55px -14px rgba(20, 17, 15, 0.38)",
         }}
         transition={{ type: "spring", stiffness: 320, damping: 20 }}
         onDragStart={() => {
@@ -193,61 +178,56 @@ export default function DraggableResumePdf({ dropZoneRef, onHoverDropZone, onDro
         }`}
         style={{ touchAction: "none" }}
       >
-        {/* Realistic paper sheet */}
-        <div
-          className="relative h-[74px] w-[58px] rotate-[4deg] overflow-hidden rounded-[12px] border border-ink/[0.09] bg-gradient-to-b from-white via-[#fcfbf8] to-[#f2efe8] p-2 shadow-[0_1px_2px_rgba(20,17,15,0.08),0_12px_24px_-8px_rgba(20,17,15,0.28),0_0_0_1px_rgba(255,255,255,0.8)_inset] sm:h-[92px] sm:w-[72px] sm:rounded-[14px] sm:p-2.5"
+        {/* soft contact shadow so the object sits on the page */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-3 left-1 right-0 h-3 rotate-[4deg] rounded-[50%] bg-ink/30 blur-[7px]"
+        />
+
+        {/* 3D white document: thick extruded edge (stacked drop-shadows), lit fold, page lines */}
+        <svg
+          viewBox="0 0 60 74"
+          aria-hidden="true"
+          className="relative block h-[74px] w-[58px] rotate-[4deg] overflow-visible sm:h-[92px] sm:w-[72px]"
+          style={{
+            filter:
+              "drop-shadow(1px 1px 0 #e6e1d7) drop-shadow(1px 1px 0 #dcd6ca) drop-shadow(1px 1px 0 #d1cbbd) drop-shadow(1px 1px 0 #c6bfaf) drop-shadow(1px 1px 0 #bab3a2) drop-shadow(0 8px 9px rgba(20,17,15,0.28))",
+          }}
         >
-          {/* Folded dog-ear corner (top-right) */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute right-0 top-0 h-[14px] w-[14px] sm:h-[18px] sm:w-[18px]"
-          >
-            {/* Cut-out background triangle */}
-            <div
-              className="absolute inset-0 bg-[#e6e1d8]"
-              style={{ clipPath: "polygon(0 0, 100% 0, 100% 100%)" }}
-            />
-            {/* Folded flap */}
-            <div
-              className="absolute inset-0 bg-gradient-to-bl from-[#f7f4ee] to-[#dcd6ca] shadow-[-2px_2px_4px_rgba(20,17,15,0.12)]"
-              style={{ clipPath: "polygon(0 0, 0 100%, 100% 100%)" }}
-            />
-          </div>
+          <defs>
+            <linearGradient id="dp-paper" x1="0" y1="0" x2="0.4" y2="1">
+              <stop offset="0" stopColor="#ffffff" />
+              <stop offset="0.6" stopColor="#fbf9f5" />
+              <stop offset="1" stopColor="#eeeae1" />
+            </linearGradient>
+            <linearGradient id="dp-fold" x1="1" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="#ffffff" />
+              <stop offset="1" stopColor="#ddd7ca" />
+            </linearGradient>
+          </defs>
 
-          {/* Miniature resume layout lines */}
-          <div className="flex flex-col gap-1 sm:gap-1.5">
-            {/* Name & title header */}
-            <div className="flex items-center gap-1 pr-3">
-              <span className="h-2 w-2 shrink-0 rounded-full bg-ink/80 sm:h-2.5 sm:w-2.5" />
-              <div className="flex flex-1 flex-col gap-0.5">
-                <span className="h-[3px] w-full rounded-full bg-ink/75 sm:h-[3.5px]" />
-                <span className="h-[2px] w-3/4 rounded-full bg-ink/30" />
-              </div>
-            </div>
+          {/* sheet */}
+          <path d="M9 2h31l18 18v45a7 7 0 0 1-7 7H9a7 7 0 0 1-7-7V9a7 7 0 0 1 7-7z" fill="url(#dp-paper)" />
+          <path d="M9 2h31l18 18v45a7 7 0 0 1-7 7H9a7 7 0 0 1-7-7V9a7 7 0 0 1 7-7z" fill="none" stroke="#14110f" strokeOpacity="0.08" strokeWidth="0.8" />
 
-            <div className="my-0.5 h-px w-full bg-ink/[0.07]" />
+          {/* folded corner */}
+          <path d="M40 2v11a7 7 0 0 0 7 7h11z" fill="url(#dp-fold)" />
+          <path d="M40 13a7 7 0 0 0 7 7h11" fill="none" stroke="#14110f" strokeOpacity="0.14" strokeWidth="0.8" />
 
-            {/* Experience section */}
-            <span className="h-[2px] w-4 rounded-full bg-tomato/75" />
-            <span className="h-[2px] w-full rounded-full bg-ink/20" />
-            <span className="h-[2px] w-[85%] rounded-full bg-ink/15" />
+          {/* page content: heading, accent, text */}
+          <rect x="10" y="12" width="20" height="3.4" rx="1.7" fill="#14110f" fillOpacity="0.78" />
+          <rect x="10" y="18" width="11" height="2.2" rx="1.1" fill="#e3342f" fillOpacity="0.8" />
+          <rect x="10" y="25" width="40" height="2.2" rx="1.1" fill="#14110f" fillOpacity="0.17" />
+          <rect x="10" y="30" width="34" height="2.2" rx="1.1" fill="#14110f" fillOpacity="0.14" />
+          <rect x="10" y="35" width="38" height="2.2" rx="1.1" fill="#14110f" fillOpacity="0.11" />
+        </svg>
 
-            {/* Skills section */}
-            <span className="mt-0.5 h-[2px] w-5 rounded-full bg-sky/75" />
-            <span className="h-[2px] w-[90%] rounded-full bg-ink/18" />
-          </div>
-
-          {/* Glossy realistic PDF pill */}
-          <div
-            className="absolute bottom-1.5 left-1.5 right-1.5 flex items-center justify-center rounded-[6px] px-1.5 py-1 shadow-[0_3px_8px_-2px_rgba(211,35,29,0.55),0_1px_0_rgba(255,255,255,0.35)_inset] sm:bottom-2 sm:left-2 sm:right-2 sm:rounded-[7px] sm:px-2 sm:py-1.5"
-            style={{
-              background: "linear-gradient(180deg, #ff6256 0%, #d3231d 100%)",
-            }}
-          >
-            <span className="text-[8.5px] font-black leading-none tracking-[0.06em] text-white sm:text-[10px]">
-              {loading ? "…" : "PDF"}
-            </span>
-          </div>
+        {/* raised red PDF tag, sticking out over the left edge like a file-type label */}
+        <div
+          className="absolute -left-[7px] bottom-[14px] flex rotate-[4deg] items-center justify-center rounded-[5px] px-2 py-[3px] shadow-[inset_0_1px_0_rgba(255,255,255,0.55),inset_0_-2px_0_rgba(110,12,8,0.28),1px_1px_0_#b81d17,2px_2px_0_#a81914,3px_3px_0_#981510,4px_4px_0_#88110d,2px_9px_10px_-2px_rgba(211,35,29,0.5)] sm:-left-[9px] sm:bottom-[18px] sm:rounded-[6px] sm:px-2.5 sm:py-1"
+          style={{ background: "linear-gradient(180deg, #ff6b5e 0%, #e5352e 55%, #d3231d 100%)" }}
+        >
+          <span className="text-[11px] font-black leading-none tracking-[0.04em] text-white [text-shadow:0_1px_0_rgba(110,12,8,0.5)] sm:text-[14px]">{loading ? "…" : "PDF"}</span>
         </div>
       </motion.div>
     </span>

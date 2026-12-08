@@ -183,9 +183,9 @@ function TypingBubble() {
 }
 
 /** Acrobat-style file icon: red page, folded corner, white "PDF". */
-function RedPdf() {
+export function RedPdf({ className = "h-[84px] w-[68px]" }) {
   return (
-    <svg viewBox="0 0 60 74" className="h-[84px] w-[68px] drop-shadow-[0_8px_8px_rgba(120,20,15,.25)]">
+    <svg viewBox="0 0 60 74" className={`${className} drop-shadow-[0_8px_8px_rgba(120,20,15,.25)]`}>
       <defs>
         <linearGradient id="rp-g" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#f2473f" />

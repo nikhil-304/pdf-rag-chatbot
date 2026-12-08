@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { X } from "lucide-react";
+
 import Header from "./Header";
 import ChatBox from "./ChatBox";
 import HybridPdfViewer from "./HybridPdfViewer";
@@ -152,14 +152,7 @@ const ChatInterface = ({ messages, addMessage, chatEnabled, uploadedFile, pdfUrl
                 exit={{ x: "105%" }}
                 transition={spring}
               >
-                <button
-                  onClick={() => setDrawer(false)}
-                  aria-label="Close document"
-                  className="absolute right-6 top-[18px] z-10 grid h-7 w-7 place-items-center rounded-full bg-ink/[.06] hover:bg-ink/[.12]"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-                <HybridPdfViewer pdfUrl={pdfUrl} fileName={uploadedFile?.name} page={page} />
+                <HybridPdfViewer pdfUrl={pdfUrl} fileName={uploadedFile?.name} page={page} onClose={() => setDrawer(false)} />
               </motion.aside>
             </>
           )}

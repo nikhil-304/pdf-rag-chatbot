@@ -449,7 +449,7 @@ export default function ChatBox({ enabled, messages, addMessage, onCite, attachm
                 whileHover={canSend ? { scale: 1.1, rotate: -8 } : {}}
                 whileTap={canSend ? { scale: 0.88 } : {}}
                 transition={{ type: "spring", stiffness: 420, damping: 20 }}
-                className="bubble-me grid h-11 w-11 shrink-0 place-items-center rounded-full text-white shadow-[0_10px_18px_-8px_rgba(10,123,255,.8)]"
+                className="bubble-pdf grid h-11 w-11 shrink-0 place-items-center rounded-full text-white shadow-[0_10px_18px_-8px_rgba(211,35,29,.75)]"
               >
                 <ArrowUp className="h-[18px] w-[18px]" strokeWidth={2.8} />
               </motion.button>
