@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef } from "react";
-import { useInView } from "./ui";
+import { motion } from "framer-motion";
+import { ease, useInView } from "./ui";
 
 /**
  * Two swarms around the upload tray.
@@ -270,15 +271,22 @@ export default function FlowStream() {
       style={{ width: W, height: H, top: TRAY_HALF - CY }}
       aria-hidden="true"
     >
-      {items.map((it, i) => (
-        <div key={it.key} ref={(el) => (refs.current[i] = el)} className="flow-item">
-          {it.kind === "in" && <RedPdf />}
-          {it.kind === "out" && (
-            <div className="bubble-me whitespace-nowrap rounded-[18px] rounded-br-md px-3.5 py-2 text-[13px] font-medium shadow-[0_12px_20px_-12px_rgba(10,123,255,.7)]">{it.text}</div>
-          )}
-          {it.kind === "rare" && <TypingBubble />}
-        </div>
-      ))}
+      <motion.div
+        initial={{ opacity: 0, scale: 0.78, filter: "blur(10px)" }}
+        animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }}
+        transition={{ duration: 1.15, ease, delay: 1.28 }}
+        className="relative h-full w-full"
+      >
+        {items.map((it, i) => (
+          <div key={it.key} ref={(el) => (refs.current[i] = el)} className="flow-item">
+            {it.kind === "in" && <RedPdf />}
+            {it.kind === "out" && (
+              <div className="bubble-me whitespace-nowrap rounded-[18px] rounded-br-md px-3.5 py-2 text-[13px] font-medium shadow-[0_12px_20px_-12px_rgba(10,123,255,.7)]">{it.text}</div>
+            )}
+            {it.kind === "rare" && <TypingBubble />}
+          </div>
+        ))}
+      </motion.div>
     </div>
   );
 }

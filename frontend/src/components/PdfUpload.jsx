@@ -2,21 +2,38 @@ import React, { useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ArrowRight, FileText, X, AlertCircle, Plus } from "lucide-react";
 import config from "../config";
-import { formatBytes } from "./ui";
+import { ease, formatBytes } from "./ui";
 
 /** The dropzone's icon: a PDF sheet that tilts and lifts when you hover. */
 function PdfSheet() {
   return (
-    <div className="relative mb-5">
+    <motion.div
+      initial={{ opacity: 0, y: 18, scale: 0.82 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{ type: "spring", stiffness: 280, damping: 18, delay: 0.66 }}
+      className="relative mb-5"
+    >
       <div className="relative grid h-[80px] w-[64px] -rotate-[5deg] place-items-center rounded-[18px] bg-white shadow-[0_0_0_1px_rgb(var(--ink)/.08),0_18px_30px_-12px_rgb(var(--ink)/.4)] transition-transform duration-500 [transition-timing-function:var(--spring)] group-hover:-translate-y-2 group-hover:-rotate-[10deg]">
         <span className="absolute left-3 top-3.5 h-1.5 w-7 rounded-full bg-ink/15" />
         <span className="absolute left-3 top-[26px] h-1.5 w-5 rounded-full bg-ink/15" />
-        <span className="mt-7 rounded-lg bg-tomato px-2 py-1 text-[13px] font-extrabold leading-none tracking-tight text-white">PDF</span>
+        <motion.span
+          initial={{ scale: 0.6, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={{ type: "spring", stiffness: 380, damping: 16, delay: 0.78 }}
+          className="mt-7 rounded-lg bg-tomato px-2 py-1 text-[13px] font-extrabold leading-none tracking-tight text-white"
+        >
+          PDF
+        </motion.span>
       </div>
-      <span className="absolute -right-3 -top-2 grid h-7 w-7 place-items-center rounded-full bg-ink text-white shadow-lg transition-transform duration-500 [transition-timing-function:var(--spring)] group-hover:rotate-90">
+      <motion.span
+        initial={{ scale: 0, rotate: -90, opacity: 0 }}
+        animate={{ scale: 1, rotate: 0, opacity: 1 }}
+        transition={{ type: "spring", stiffness: 420, damping: 16, delay: 0.88 }}
+        className="absolute -right-3 -top-2 grid h-7 w-7 place-items-center rounded-full bg-ink text-white shadow-lg transition-transform duration-500 [transition-timing-function:var(--spring)] group-hover:rotate-90"
+      >
         <Plus className="h-4 w-4" strokeWidth={3} />
-      </span>
-    </div>
+      </motion.span>
+    </motion.div>
   );
 }
 
@@ -76,13 +93,31 @@ export default function PdfUpload({ validate, onStart, zoneRef, externalHover = 
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.97 }}
               transition={{ duration: 0.25 }}
-              className="group relative z-10 flex w-full flex-col items-center px-8 pb-9 pt-10 text-center"
+              className="group relative z-10 flex w-full flex-col items-center overflow-hidden rounded-[inherit] px-8 pb-9 pt-10 text-center"
             >
+              {/* One-time light sweep across the upload card on load */}
+              <motion.span
+                aria-hidden="true"
+                initial={{ x: "-120%", opacity: 0 }}
+                animate={{ x: "220%", opacity: [0, 0.55, 0] }}
+                transition={{ duration: 1.05, ease, delay: 0.82 }}
+                className="pointer-events-none absolute inset-y-0 left-0 w-1/3 -skew-x-12 bg-gradient-to-r from-transparent via-white/70 to-transparent"
+              />
               <PdfSheet />
-              <p className="display text-[27px] leading-none">
+              <motion.p
+                initial={{ opacity: 0, y: 8, filter: "blur(6px)" }}
+                animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+                transition={{ duration: 0.65, ease, delay: 0.74 }}
+                className="display text-[27px] leading-none"
+              >
                 {externalHover ? "Drop Nikhil's Resume" : "Drop a PDF here"}
-              </p>
-              <p className="mt-3 text-[14.5px] text-dim">
+              </motion.p>
+              <motion.p
+                initial={{ opacity: 0, y: 6, filter: "blur(4px)" }}
+                animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+                transition={{ duration: 0.65, ease, delay: 0.82 }}
+                className="mt-3 text-[14.5px] text-dim"
+              >
                 {externalHover ? (
                   <span className="font-semibold text-sky">Release to start chatting with it</span>
                 ) : (
@@ -91,7 +126,7 @@ export default function PdfUpload({ validate, onStart, zoneRef, externalHover = 
                     <span className="mx-2 text-faint">·</span>up to {config.MAX_FILE_SIZE / 1024 / 1024} MB
                   </>
                 )}
-              </p>
+              </motion.p>
             </motion.button>
           ) : (
             <motion.div

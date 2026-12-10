@@ -19,8 +19,24 @@ function Tile({ tone = "sky", title, text, children, delay = 0, className = "" }
     >
       <div className={`stage-${tone} relative flex flex-1 flex-col overflow-hidden rounded-[24px] [&>*]:flex-1`}>{children}</div>
       <div className="px-5 pb-5 pt-4">
-        <h3 className="display text-[23px] leading-[1.05] tracking-[-0.04em]">{title}</h3>
-        <p className="mt-2 max-w-[44ch] text-[14.5px] leading-snug text-dim">{text}</p>
+        <motion.h3
+          initial={{ opacity: 0, y: 8, filter: "blur(8px)" }}
+          whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+          viewport={{ once: true, margin: "0px 0px -8% 0px" }}
+          transition={{ duration: 0.65, ease, delay: delay + 0.12 }}
+          className="display text-[23px] leading-[1.05] tracking-[-0.04em]"
+        >
+          {title}
+        </motion.h3>
+        <motion.p
+          initial={{ opacity: 0, y: 8, filter: "blur(6px)" }}
+          whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+          viewport={{ once: true, margin: "0px 0px -8% 0px" }}
+          transition={{ duration: 0.65, ease, delay: delay + 0.2 }}
+          className="mt-2 max-w-[44ch] text-[14.5px] leading-snug text-dim"
+        >
+          {text}
+        </motion.p>
       </div>
     </motion.article>
   );
@@ -760,14 +776,20 @@ const STEPS = [
 function HowItWorks() {
   return (
     <section id="how" className="mx-auto max-w-[1200px] px-5 pt-32 sm:px-8">
-      <motion.div initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.9, ease }} className="mb-12 max-w-[640px]">
+      <motion.div
+        initial={{ opacity: 0, y: 16, filter: "blur(10px)" }}
+        whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+        viewport={{ once: true }}
+        transition={{ duration: 0.85, ease }}
+        className="mb-12 max-w-[640px]"
+      >
         <h2 className="h-section text-[clamp(34px,5vw,56px)]">
           Three steps. <span className="text-dim">No account, no setup.</span>
         </h2>
       </motion.div>
       <div className="grid gap-4 md:grid-cols-3">
         {STEPS.map((s, i) => (
-          <Tile key={s.n} tone={s.tone} title={`${s.n}. ${s.t}`} text={s.d} delay={i * 0.08} className="!mb-0">
+          <Tile key={s.n} tone={s.tone} title={`${s.n}. ${s.t}`} text={s.d} delay={i * 0.09} className="!mb-0">
             {s.v}
           </Tile>
         ))}
@@ -845,7 +867,13 @@ export default function BentoGrid({ onPick }) {
   return (
     <>
       <section id="features" className="mx-auto max-w-[1200px] px-5 pt-28 sm:px-8">
-        <motion.div initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.9, ease }} className="mb-12 max-w-[720px]">
+        <motion.div
+          initial={{ opacity: 0, y: 16, filter: "blur(10px)" }}
+          whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.85, ease }}
+          className="mb-12 max-w-[720px]"
+        >
           <h2 className="h-section text-[clamp(34px,5vw,58px)]">
             Not another chatbot. <span className="text-dim">A reader that shows its work.</span>
           </h2>
@@ -855,7 +883,7 @@ export default function BentoGrid({ onPick }) {
           {cols.map((col, ci) => (
             <div key={ci} className="flex min-w-0 flex-1 flex-col gap-4">
               {col.map((k, i) => (
-                <React.Fragment key={k}>{TILES[k]((i + ci) * 0.06)}</React.Fragment>
+                <React.Fragment key={k}>{TILES[k]((i + ci) * 0.07)}</React.Fragment>
               ))}
             </div>
           ))}

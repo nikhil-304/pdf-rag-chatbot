@@ -11,11 +11,15 @@ import { DropOverlay, Toast } from "./Overlays";
 import { ease } from "./ui";
 import config from "../config";
 
-const LINES = ["Chat with your", "PDFs"];
-
-const word = {
-  hidden: { opacity: 0, y: "0.6em", rotate: 2 },
-  show: (i) => ({ opacity: 1, y: 0, rotate: 0, transition: { type: "spring", stiffness: 140, damping: 16, delay: 0.1 + i * 0.12 } }),
+const blurWord = {
+  hidden: { opacity: 0, y: 12, scale: 0.95, filter: "blur(14px)" },
+  show: (delay) => ({
+    opacity: 1,
+    y: 0,
+    scale: 1,
+    filter: "blur(0px)",
+    transition: { duration: 0.76, ease, delay },
+  }),
 };
 
 /** Returns an error message, or null when the file is fine. */
@@ -105,57 +109,86 @@ const LandingPage = ({ onFile, error, onError, onClearError }) => {
         style={dragging ? { transformOrigin: "50% 30%", transform: "scale(0.985)", filter: "blur(6px)", opacity: 0.7 } : undefined}
       >
         <section className="relative px-5 pb-8 pt-[132px] text-center sm:px-8 sm:pt-[156px]">
-          <div className="pointer-events-none absolute inset-x-0 top-0 h-[760px]">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.96 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 1.1, ease }}
+            className="pointer-events-none absolute inset-x-0 top-0 h-[760px]"
+          >
             <div className="dot-bg" />
-          </div>
+          </motion.div>
 
           <div className="relative mx-auto max-w-[860px]">
             <h1 className="display relative z-20 text-[clamp(38px,13vw,52px)] min-[480px]:text-[clamp(52px,8.6vw,108px)]">
-              {LINES.map((w, i) => (
-                <span key={w} className="block">
-                  <motion.span custom={i} variants={word} initial="hidden" animate="show" className="relative inline-flex items-center justify-center">
-                    {i === 0 ? (
-                      <>
-                        <MorphingChatWord />
-                        <span>&nbsp;with your</span>
-                      </>
-                    ) : (
-                      <>
-                        {w}
-                        <DraggableResumePdf
-                          dropZoneRef={dropZoneRef}
-                          onHoverDropZone={setResumeHover}
-                          onDropResume={accept}
-                          onError={onError}
-                        />
-                      </>
-                    )}
+              <span className="block">
+                <span className="relative inline-flex items-center justify-center">
+                  <MorphingChatWord />
+                  <span>&nbsp;</span>
+                  <motion.span custom={0.14} variants={blurWord} initial="hidden" animate="show" className="inline-block">
+                    with
+                  </motion.span>
+                  <span>&nbsp;</span>
+                  <motion.span custom={0.24} variants={blurWord} initial="hidden" animate="show" className="inline-block">
+                    your
                   </motion.span>
                 </span>
-              ))}
+              </span>
+
+              <span className="block">
+                <span className="relative inline-flex items-center justify-center">
+                  <motion.span custom={0.34} variants={blurWord} initial="hidden" animate="show" className="inline-block">
+                    PDFs
+                  </motion.span>
+                  <DraggableResumePdf
+                    dropZoneRef={dropZoneRef}
+                    onHoverDropZone={setResumeHover}
+                    onDropResume={accept}
+                    onError={onError}
+                  />
+                </span>
+              </span>
             </h1>
 
             <motion.p
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.9, ease, delay: 0.6 }}
+              initial={{ opacity: 0, y: 12, filter: "blur(8px)" }}
+              animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+              transition={{ duration: 0.8, ease, delay: 0.48 }}
               className="mx-auto mt-7 max-w-[470px] text-[15.5px] sm:mt-9 sm:text-[18px] leading-[1.45] text-dim"
             >
-              Drop in a PDF and chat with it. Every answer points back to the exact page it came from.
+              Drop in a PDF and chat with it. Every answer points back to the{" "}
+              <span className="relative inline-block font-medium text-ink">
+                <motion.span
+                  aria-hidden="true"
+                  initial={{ scaleX: 0 }}
+                  animate={{ scaleX: 1 }}
+                  transition={{ duration: 0.55, ease, delay: 0.82 }}
+                  style={{ originX: 0 }}
+                  className="pointer-events-none absolute -inset-x-1 bottom-[0.08em] h-[0.42em] rounded-[3px] bg-sun/55"
+                />
+                <span className="relative z-10">exact page</span>
+              </span>{" "}
+              it came from.
             </motion.p>
 
-            <motion.div
-              initial={{ opacity: 0, y: 28 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 1, ease, delay: 0.75 }}
-              className="relative mt-11"
-            >
+            <div className="relative mt-11">
               <FlowStream />
-              <div className="relative z-10">
+              <motion.div
+                initial={{ opacity: 0, y: 28, scale: 0.94, filter: "blur(10px)" }}
+                animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
+                transition={{ duration: 0.9, ease, delay: 0.52 }}
+                className="relative z-10"
+              >
                 <PdfUpload validate={validate} onStart={accept} zoneRef={dropZoneRef} externalHover={resumeHover} />
-              </div>
-              <p className="mt-5 text-[13.5px] text-faint">No sign-up · PDFs up to 10 MB · or drop a file anywhere on this page</p>
-            </motion.div>
+              </motion.div>
+              <motion.p
+                initial={{ opacity: 0, y: 8, filter: "blur(4px)" }}
+                animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+                transition={{ duration: 0.7, ease, delay: 0.86 }}
+                className="mt-5 text-[13.5px] text-faint"
+              >
+                No sign-up · PDFs up to 10 MB · or drop a file anywhere on this page
+              </motion.p>
+            </div>
           </div>
         </section>
 

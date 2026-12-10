@@ -48,7 +48,7 @@ export default function DraggableResumePdf({ dropZoneRef, onHoverDropZone, onDro
   };
 
   return (
-    <span className="relative ml-5 inline-flex items-center align-middle">
+    <span className="relative -my-2 ml-3.5 inline-flex items-center align-middle sm:my-0 sm:ml-5">
       {/* Playful hand-drawn arrow + "drag me!" CTA to the right of the PDF (clear of line 1) */}
       <motion.span
         aria-hidden="true"
@@ -178,6 +178,12 @@ export default function DraggableResumePdf({ dropZoneRef, onHoverDropZone, onDro
         }`}
         style={{ touchAction: "none" }}
       >
+        <motion.div
+          initial={{ opacity: 0, y: -26, scale: 1.24, rotate: -12 }}
+          animate={{ opacity: 1, y: 0, scale: 1, rotate: 0 }}
+          transition={{ type: "spring", stiffness: 260, damping: 18, mass: 0.85, delay: 0.42 }}
+          className="relative"
+        >
         {/* soft contact shadow so the object sits on the page */}
         <span
           aria-hidden="true"
@@ -188,7 +194,7 @@ export default function DraggableResumePdf({ dropZoneRef, onHoverDropZone, onDro
         <svg
           viewBox="0 0 60 74"
           aria-hidden="true"
-          className="relative block h-[74px] w-[58px] rotate-[4deg] overflow-visible sm:h-[92px] sm:w-[72px]"
+          className="relative block h-[58px] w-[46px] rotate-[4deg] overflow-visible sm:h-[92px] sm:w-[72px]"
           style={{
             filter:
               "drop-shadow(1px 1px 0 #e6e1d7) drop-shadow(1px 1px 0 #dcd6ca) drop-shadow(1px 1px 0 #d1cbbd) drop-shadow(1px 1px 0 #c6bfaf) drop-shadow(1px 1px 0 #bab3a2) drop-shadow(0 8px 9px rgba(20,17,15,0.28))",
@@ -224,11 +230,12 @@ export default function DraggableResumePdf({ dropZoneRef, onHoverDropZone, onDro
 
         {/* raised red PDF tag, sticking out over the left edge like a file-type label */}
         <div
-          className="absolute -left-[7px] bottom-[14px] flex rotate-[4deg] items-center justify-center rounded-[5px] px-2 py-[3px] shadow-[inset_0_1px_0_rgba(255,255,255,0.55),inset_0_-2px_0_rgba(110,12,8,0.28),1px_1px_0_#b81d17,2px_2px_0_#a81914,3px_3px_0_#981510,4px_4px_0_#88110d,2px_9px_10px_-2px_rgba(211,35,29,0.5)] sm:-left-[9px] sm:bottom-[18px] sm:rounded-[6px] sm:px-2.5 sm:py-1"
+          className="absolute -left-[6px] bottom-[10px] flex rotate-[4deg] items-center justify-center rounded-[5px] px-1.5 py-[2px] shadow-[inset_0_1px_0_rgba(255,255,255,0.55),inset_0_-2px_0_rgba(110,12,8,0.28),1px_1px_0_#b81d17,2px_2px_0_#a81914,3px_3px_0_#981510,4px_4px_0_#88110d,2px_9px_10px_-2px_rgba(211,35,29,0.5)] sm:-left-[9px] sm:bottom-[18px] sm:rounded-[6px] sm:px-2.5 sm:py-1"
           style={{ background: "linear-gradient(180deg, #ff6b5e 0%, #e5352e 55%, #d3231d 100%)" }}
         >
-          <span className="text-[11px] font-black leading-none tracking-[0.04em] text-white [text-shadow:0_1px_0_rgba(110,12,8,0.5)] sm:text-[14px]">{loading ? "…" : "PDF"}</span>
+          <span className="text-[9.5px] font-black leading-none tracking-[0.04em] text-white [text-shadow:0_1px_0_rgba(110,12,8,0.5)] sm:text-[14px]">{loading ? "…" : "PDF"}</span>
         </div>
+        </motion.div>
       </motion.div>
     </span>
   );
