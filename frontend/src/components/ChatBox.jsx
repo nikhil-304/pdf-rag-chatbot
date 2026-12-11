@@ -94,11 +94,11 @@ function Typed({ text, onTick, onDone, tail }) {
 
 
 const SUGGESTIONS = [
-  { t: "Summarize this document", Icon: BookOpen, c: "sky", r: -3 },
-  { t: "What are the key takeaways?", Icon: ListChecks, c: "mint", r: 2 },
-  { t: "List any dates, numbers or deadlines", Icon: CalendarClock, c: "tomato", r: -1.5 },
-  { t: "Anything risky or unusual?", Icon: TriangleAlert, c: "sun", r: 3 },
-  { t: "Quiz me on this", Icon: Lightbulb, c: "lilac", r: -2.5 },
+  { t: "Summarize this PDF", Icon: BookOpen, c: "sky", r: -1.5 },
+  { t: "Key takeaways", Icon: ListChecks, c: "mint", r: 1.5 },
+  { t: "Explain simply", Icon: Lightbulb, c: "tomato", r: -1 },
+  { t: "Main topics", Icon: FileText, c: "sun", r: 1.5 },
+  { t: "Important details", Icon: TriangleAlert, c: "lilac", r: -1.2 },
 ];
 
 const PHASES = ["Searching passages", "Reading the closest matches", "Thinking", "Writing the answer"];
@@ -147,21 +147,21 @@ function Welcome({ onAsk }) {
         Grab a starter, or just type below.
       </motion.p>
 
-      <div className="mt-7 flex max-w-[600px] flex-wrap justify-center gap-2.5">
+      <div className="mt-6 flex max-w-[540px] flex-wrap justify-center gap-2.5 px-2 sm:mt-7 sm:gap-3">
         {SUGGESTIONS.map(({ t, Icon, c, r }, i) => (
           <motion.button
             key={t}
             onClick={() => onAsk(t)}
-            initial={{ opacity: 0, y: 24, scale: 0.8, rotate: r * 3 }}
+            initial={{ opacity: 0, y: 18, scale: 0.9, rotate: 0 }}
             animate={{ opacity: 1, y: 0, scale: 1, rotate: r }}
-            transition={{ type: "spring", stiffness: 260, damping: 16, delay: 0.7 + i * 0.08 }}
-            whileHover={{ rotate: 0, y: -5, scale: 1.06 }}
-            whileTap={{ scale: 0.94 }}
-            className="flex items-center gap-2 rounded-full py-2 pl-2.5 pr-4 text-[14px] font-semibold"
+            transition={{ type: "spring", stiffness: 280, damping: 22, delay: 0.55 + i * 0.06 }}
+            whileHover={{ rotate: 0, y: -4, scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
+            className="flex items-center gap-1.5 rounded-full py-1.5 pl-2 pr-3 text-[13px] font-semibold sm:gap-2 sm:py-2 sm:pl-2.5 sm:pr-4 sm:text-[14px]"
             style={{ background: `rgb(var(--${c}) / .16)`, boxShadow: `0 0 0 1px rgb(var(--${c}) / .35)` }}
           >
-            <span className="grid h-6 w-6 place-items-center rounded-full bg-white/80" style={{ color: `rgb(var(--${c}))` }}>
-              <Icon className="h-3.5 w-3.5" strokeWidth={2.4} />
+            <span className="grid h-5 w-5 place-items-center rounded-full bg-white/80 sm:h-6 sm:w-6" style={{ color: `rgb(var(--${c}))` }}>
+              <Icon className="h-3 w-3 sm:h-3.5 sm:w-3.5" strokeWidth={2.4} />
             </span>
             {t}
           </motion.button>
