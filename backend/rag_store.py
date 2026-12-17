@@ -50,11 +50,15 @@ class RAGStore:
         """Check if a document is already indexed."""
         return filename in self.indexed_files
 
-    def parse_pdf(self, path: str) -> List[Tuple[int, str]]:
+    def parse_pdf(self, path: str, max_pages: int = 150) -> List[Tuple[int, str]]:
         """Return list of (page_number, text) for the PDF."""
         texts = []
         with open(path, "rb") as f:
             reader = PdfReader(f)
+            if reader.is_encrypted:
+                raise ValueError("Encrypted or password-protected PDFs are not supported.")
+            if len(reader.pages) > max_pages:
+                raise ValueError(f"PDF has too many pages (maximum {max_pages} pages allowed).")
             for i, page in enumerate(reader.pages, start=1):
                 text = page.extract_text() or ""
                 texts.append((i, text))
@@ -86,9 +90,11 @@ class RAGStore:
                 )
             start += chunk_size_chars - overlap
 
-    def index_pdf(self, file_path: str, filename: str = None):
+    def index_pdf(self, file_path: str, filename: str = None, max_pages: int = 150):
         """Parse PDF, chunk pages, and (re)compute TF-IDF index."""
         filename = filename or os.path.basename(file_path)
+
+        parsed = self.parse_pdf(file_path, max_pages=max_pages)
 
         # If this file is already indexed, remove it first
         if self.is_document_indexed(filename):
@@ -98,7 +104,6 @@ class RAGStore:
         # Add the file to indexed files set
         self.indexed_files.add(filename)
 
-        parsed = self.parse_pdf(file_path)
         for page_no, text in parsed:
             if not text.strip():
                 continue

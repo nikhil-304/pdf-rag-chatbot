@@ -2,6 +2,17 @@ import config from "./config.js";
 import * as mock from "./mockApi.js";
 
 const API_BASE = config.API_BASE;
+let currentChatId = null;
+
+async function readError(res, fallback) {
+  try {
+    const data = await res.json();
+    if (data?.error) return data.error;
+  } catch {
+    /* ignore non-JSON error body */
+  }
+  return fallback;
+}
 
 export async function uploadPdf(file, replaceAll = true) {
   if (mock.isMock()) return mock.uploadPdf(file);
@@ -12,8 +23,10 @@ export async function uploadPdf(file, replaceAll = true) {
     method: "POST",
     body: fd,
   });
-  if (!res.ok) throw new Error("upload failed");
-  return res.json();
+  if (!res.ok) throw new Error(await readError(res, "Upload failed."));
+  const data = await res.json();
+  currentChatId = data.chat_id || null;
+  return data;
 }
 
 export async function askQuestion(query, k = 5) {
@@ -21,22 +34,24 @@ export async function askQuestion(query, k = 5) {
   const res = await fetch(`${API_BASE}/chat`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ query, k }),
+    body: JSON.stringify({ query, k, chat_id: currentChatId }),
   });
   if (!res.ok) {
-    const t = await res.text();
-    throw new Error(t || "chat failed");
+    throw new Error(await readError(res, "Chat request failed."));
   }
-  return res.json(); // { answer, sources }
+  const data = await res.json(); // { answer, sources, chat_id, messages_used, messages_remaining }
+  if (data.chat_id) currentChatId = data.chat_id;
+  return data;
 }
 
 export async function clearDocuments() {
   if (mock.isMock()) return mock.clearDocuments();
+  currentChatId = null;
   const res = await fetch(`${API_BASE}/clear`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
   });
-  if (!res.ok) throw new Error("clear failed");
+  if (!res.ok) throw new Error(await readError(res, "Could not clear documents."));
   return res.json();
 }
 

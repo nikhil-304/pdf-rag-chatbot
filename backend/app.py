@@ -2,8 +2,11 @@ from flask import Flask, request, jsonify
 from flask_cors import CORS
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
+from werkzeug.middleware.proxy_fix import ProxyFix
 import os
 import hashlib
+import secrets
+import threading
 import time
 from google import genai
 from dotenv import load_dotenv
@@ -22,11 +25,23 @@ if not api_key:
 
 app = Flask(__name__)
 
+# Respect reverse-proxy headers (e.g. ngrok / nginx) when enabled
+if os.getenv("TRUST_PROXY", "0").lower() in ("1", "true", "yes"):
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
+
 # Configure CORS with environment-specific origins (strict, no wildcard in production)
 cors_origins = os.getenv(
     "CORS_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000"
 ).split(",")
 CORS(app, origins=[origin.strip() for origin in cors_origins])
+
+
+@app.after_request
+def add_security_headers(response):
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    return response
 
 # Configure structured logging
 logging.basicConfig(
@@ -53,6 +68,16 @@ rag_store = RAGStore()
 # Simple in-memory response cache {cache_key: {"answer": ..., "sources": ..., "timestamp": ...}}
 RESPONSE_CACHE = {}
 CACHE_TTL_SECONDS = int(os.getenv("CACHE_TTL_SECONDS", 86400))  # 24 hours default
+MAX_CACHE_ENTRIES = int(os.getenv("MAX_CACHE_ENTRIES", 500))
+
+# Per-chat message limit (25 messages per chat by default)
+MAX_CHAT_MESSAGES = int(os.getenv("MAX_CHAT_MESSAGES", 25))
+MAX_QUERY_LENGTH = int(os.getenv("MAX_QUERY_LENGTH", 2000))
+MAX_PDF_PAGES = int(os.getenv("MAX_PDF_PAGES", 150))
+MAX_CHAT_SESSIONS = 1000
+CHAT_SESSIONS = {}  # {chat_id: {"count": int, "ip": str, "created_at": float}}
+IP_ACTIVE_CHAT = {}  # {ip: chat_id} fallback when caller omits chat_id
+SESSION_LOCK = threading.Lock()
 
 # Configure upload folder
 UPLOAD_FOLDER = os.getenv("UPLOAD_FOLDER", "uploads")
@@ -156,12 +181,56 @@ def get_cached_response(cache_key: str):
 
 
 def set_cached_response(cache_key: str, answer: str, sources: list):
-    """Store response in cache."""
+    """Store response in cache with bounded size."""
+    if len(RESPONSE_CACHE) >= MAX_CACHE_ENTRIES:
+        now = time.time()
+        expired = [k for k, v in RESPONSE_CACHE.items() if now - v["timestamp"] >= CACHE_TTL_SECONDS]
+        for k in expired:
+            del RESPONSE_CACHE[k]
+        if len(RESPONSE_CACHE) >= MAX_CACHE_ENTRIES:
+            oldest_key = min(RESPONSE_CACHE, key=lambda k: RESPONSE_CACHE[k]["timestamp"])
+            del RESPONSE_CACHE[oldest_key]
     RESPONSE_CACHE[cache_key] = {
         "answer": answer,
         "sources": sources,
         "timestamp": time.time(),
     }
+
+
+def create_chat_session(ip: str) -> str:
+    """Create a fresh chat session with a 25-message quota."""
+    with SESSION_LOCK:
+        if len(CHAT_SESSIONS) >= MAX_CHAT_SESSIONS:
+            oldest_id = min(CHAT_SESSIONS, key=lambda k: CHAT_SESSIONS[k]["created_at"])
+            del CHAT_SESSIONS[oldest_id]
+        chat_id = secrets.token_urlsafe(16)
+        CHAT_SESSIONS[chat_id] = {"count": 0, "ip": ip, "created_at": time.time()}
+        IP_ACTIVE_CHAT[ip] = chat_id
+        return chat_id
+
+
+def consume_chat_message(chat_id: str | None, ip: str):
+    """
+    Validate and increment the per-chat message counter.
+    Returns (allowed: bool, active_chat_id: str, used: int, remaining: int).
+    """
+    with SESSION_LOCK:
+        active_id = chat_id if (chat_id and chat_id in CHAT_SESSIONS) else IP_ACTIVE_CHAT.get(ip)
+        if not active_id or active_id not in CHAT_SESSIONS:
+            if len(CHAT_SESSIONS) >= MAX_CHAT_SESSIONS:
+                oldest_id = min(CHAT_SESSIONS, key=lambda k: CHAT_SESSIONS[k]["created_at"])
+                del CHAT_SESSIONS[oldest_id]
+            active_id = secrets.token_urlsafe(16)
+            CHAT_SESSIONS[active_id] = {"count": 0, "ip": ip, "created_at": time.time()}
+            IP_ACTIVE_CHAT[ip] = active_id
+
+        session = CHAT_SESSIONS[active_id]
+        if session["count"] >= MAX_CHAT_MESSAGES:
+            return False, active_id, session["count"], 0
+
+        session["count"] += 1
+        used = session["count"]
+        return True, active_id, used, max(0, MAX_CHAT_MESSAGES - used)
 
 
 @app.route("/")
@@ -195,7 +264,8 @@ def status():
             }
         )
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        logger.error(f"Status error: {e}", exc_info=True)
+        return jsonify({"error": "Could not retrieve status."}), 500
 
 
 @app.route("/clear", methods=["POST"])
@@ -203,9 +273,13 @@ def clear_documents():
     """Clear all indexed documents"""
     try:
         rag_store.clear_all_documents()
+        RESPONSE_CACHE.clear()
+        with SESSION_LOCK:
+            IP_ACTIVE_CHAT.pop(request.remote_addr, None)
         return jsonify({"message": "All documents cleared successfully"})
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        logger.error(f"Clear error: {e}", exc_info=True)
+        return jsonify({"error": "Could not clear documents."}), 500
 
 
 def sync_rag_with_files():
@@ -266,6 +340,8 @@ def upload_pdf():
                 ), 400
 
             filename = secure_filename(file.filename)
+            if not filename or not filename.lower().endswith(".pdf"):
+                filename = f"document_{secrets.token_hex(4)}.pdf"
             filepath = os.path.join(UPLOAD_FOLDER, filename)
 
             # If replace_all is true, clear all previous documents and files
@@ -291,7 +367,14 @@ def upload_pdf():
             file.save(filepath)
 
             # Index the PDF with RAG store
-            rag_store.index_pdf(filepath, filename)
+            try:
+                rag_store.index_pdf(filepath, filename, max_pages=MAX_PDF_PAGES)
+            except ValueError as ve:
+                if os.path.exists(filepath):
+                    os.remove(filepath)
+                return jsonify({"error": str(ve)}), 400
+
+            chat_id = create_chat_session(request.remote_addr)
 
             logger.info(
                 f"Upload successful | ip={request.remote_addr} | file={filename} | "
@@ -304,6 +387,8 @@ def upload_pdf():
                     "filename": filename,
                     "replaced_previous": replace_all,
                     "total_documents": len(rag_store.doc_texts),
+                    "chat_id": chat_id,
+                    "max_messages": MAX_CHAT_MESSAGES,
                 }
             )
         else:
@@ -311,20 +396,44 @@ def upload_pdf():
             return jsonify({"error": error_msg}), 400
 
     except Exception as e:
-        logger.error(f"Upload error | ip={request.remote_addr} | error={e}")
-        return jsonify({"error": str(e)}), 500
+        logger.error(f"Upload error | ip={request.remote_addr} | error={e}", exc_info=True)
+        return jsonify({"error": "Failed to process PDF upload."}), 500
 
 
 @app.route("/chat", methods=["POST"])
 @limiter.limit("10 per minute")
 def chat():
     try:
-        data = request.json
-        query = data.get("query", data.get("message", ""))
-        k = data.get("k", 5)
+        data = request.get_json(silent=True) or {}
+        if not isinstance(data, dict):
+            return jsonify({"error": "Invalid JSON body."}), 400
 
-        if not query:
+        query = data.get("query", data.get("message", ""))
+        if not isinstance(query, str) or not query.strip():
             return jsonify({"error": "No query provided"}), 400
+        query = query.strip()
+        if len(query) > MAX_QUERY_LENGTH:
+            return jsonify({"error": f"Query too long (maximum {MAX_QUERY_LENGTH} characters)."}), 400
+
+        try:
+            k = max(1, min(int(data.get("k", 5)), 10))
+        except (TypeError, ValueError):
+            k = 5
+
+        chat_id = data.get("chat_id")
+        if chat_id is not None and not isinstance(chat_id, str):
+            chat_id = None
+
+        allowed, active_chat_id, used, remaining = consume_chat_message(chat_id, request.remote_addr)
+        if not allowed:
+            return jsonify(
+                {
+                    "error": f"You've reached the {MAX_CHAT_MESSAGES}-message limit for this chat. Upload a new PDF to start a fresh chat.",
+                    "chat_id": active_chat_id,
+                    "messages_used": used,
+                    "messages_remaining": 0,
+                }
+            ), 429
 
         # First, sync RAG store with actual files in uploads folder
         sync_rag_with_files()
@@ -366,6 +475,9 @@ def chat():
                     "sources": cached["sources"],
                     "context_used": True,
                     "cached": True,
+                    "chat_id": active_chat_id,
+                    "messages_used": used,
+                    "messages_remaining": remaining,
                 }
             )
 
@@ -453,6 +565,9 @@ Please provide a helpful and accurate answer based on the information provided. 
                 "answer": answer_text,
                 "sources": sources,
                 "context_used": len(relevant_docs) > 0,
+                "chat_id": active_chat_id,
+                "messages_used": used,
+                "messages_remaining": remaining,
             }
         )
 
@@ -464,9 +579,13 @@ Please provide a helpful and accurate answer based on the information provided. 
 @app.errorhandler(429)
 def ratelimit_handler(e):
     logger.warning(f"Rate limit exceeded | ip={request.remote_addr} | endpoint={request.path}")
-    return jsonify(
-        {"error": "Daily limit reached. Please come back tomorrow!"}
-    ), 429
+    if request.path == "/upload":
+        msg = "Daily upload limit reached (3 PDFs per day). Please come back tomorrow!"
+    elif request.path == "/chat":
+        msg = "Too many messages sent too quickly. Please wait a minute and try again."
+    else:
+        msg = "Too many requests. Please slow down and try again later."
+    return jsonify({"error": msg}), 429
 
 
 @app.errorhandler(413)
@@ -475,4 +594,4 @@ def too_large(e):
 
 
 if __name__ == "__main__":
-    app.run(port=5000, debug=True)
+    app.run(port=5000, debug=os.getenv("FLASK_ENV") != "production")

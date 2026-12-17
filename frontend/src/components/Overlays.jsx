@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { ArrowDown, AlertCircle, X } from "lucide-react";
 import { spring } from "./ui";
@@ -82,7 +83,9 @@ export function Toast({ message, onClose }) {
     return () => clearTimeout(t);
   }, [message, onClose]);
 
-  return (
+  if (typeof document === "undefined") return null;
+
+  return createPortal(
     <AnimatePresence>
       {message && (
         <motion.div
@@ -99,6 +102,7 @@ export function Toast({ message, onClose }) {
           </button>
         </motion.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body
   );
 }
