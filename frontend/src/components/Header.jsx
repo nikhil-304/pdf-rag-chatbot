@@ -72,24 +72,32 @@ function LandingNav({ onPick }) {
   }, [compact]);
 
   useEffect(() => {
-    const sync = () => {
+    let raf = 0;
+    let footer = null;
+    const run = () => {
+      raf = 0;
       const isScrolled = window.scrollY > 20;
       setScrolled(isScrolled);
 
       const el = headerRef.current;
       if (!el) return;
       if (isDesktop && isScrolled) {
-        const footer = document.querySelector("footer");
+        footer = footer || document.querySelector("footer");
         const lift = footer ? Math.max(0, window.innerHeight - footer.getBoundingClientRect().top) : 0;
         el.style.translate = `0 ${-lift}px`;
       } else {
         el.style.translate = "";
       }
     };
-    sync();
+    // at most one layout read per frame, however many scroll events fire
+    const sync = () => {
+      if (!raf) raf = requestAnimationFrame(run);
+    };
+    run();
     window.addEventListener("scroll", sync, { passive: true });
     window.addEventListener("resize", sync, { passive: true });
     return () => {
+      if (raf) cancelAnimationFrame(raf);
       window.removeEventListener("scroll", sync);
       window.removeEventListener("resize", sync);
     };

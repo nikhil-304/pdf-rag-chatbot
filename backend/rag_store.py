@@ -1,162 +1,87 @@
 # backend/rag_store.py
-import os
-from typing import List, Tuple
+"""
+Per-session, in-memory TF-IDF store.
+
+One RAGStore holds exactly one uploaded document and belongs to exactly one chat
+session, so nothing a user uploads can ever be retrieved by another user.
+Nothing is written to disk and nothing is unpickled.
+"""
+from typing import IO, List, Tuple
+
+import numpy as np
 from pypdf import PdfReader
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
-import numpy as np
-import pickle
+
+MAX_TOTAL_CHARS = 2_000_000  # extracted-text budget: stops decompression / text bombs
+MAX_CHUNKS = 4000
 
 
-# Simple in-memory store
 class RAGStore:
     def __init__(self):
-        self.doc_texts = []  # list of full-page or chunk texts
-        self.doc_meta = (
-            []
-        )  # metadata for each chunk: dicts {filename, page, start_char, end_char}
+        self.filename = ""
+        self.doc_texts: List[str] = []
+        self.doc_meta: List[dict] = []
         self.vectorizer = None
         self.tfidf_matrix = None
-        self.indexed_files = set()  # track which files have been indexed
 
-    def clear_all_documents(self):
-        """Clear all indexed documents and reset the vectorizer."""
-        self.doc_texts = []
-        self.doc_meta = []
-        self.vectorizer = None
-        self.tfidf_matrix = None
-        self.indexed_files = set()
-
-    def remove_document(self, filename: str):
-        """Remove all chunks for a specific document."""
-        # Find indices of chunks belonging to this file
-        indices_to_remove = []
-        for i, meta in enumerate(self.doc_meta):
-            if meta["filename"] == filename:
-                indices_to_remove.append(i)
-
-        # Remove in reverse order to maintain indices
-        for i in reversed(indices_to_remove):
-            del self.doc_texts[i]
-            del self.doc_meta[i]
-
-        # Remove from indexed files set
-        self.indexed_files.discard(filename)
-
-        # Refit vectorizer with remaining documents
-        self._fit_vectorizer()
-
-    def is_document_indexed(self, filename: str) -> bool:
-        """Check if a document is already indexed."""
-        return filename in self.indexed_files
-
-    def parse_pdf(self, path: str, max_pages: int = 150) -> List[Tuple[int, str]]:
-        """Return list of (page_number, text) for the PDF."""
-        texts = []
-        with open(path, "rb") as f:
-            reader = PdfReader(f)
+    # ── parsing ──────────────────────────────────────────────────────────
+    @staticmethod
+    def parse_pdf(stream: IO[bytes], max_pages: int = 150) -> List[Tuple[int, str]]:
+        """Return [(page_number, text)] for the PDF. Raises ValueError with a user-safe message."""
+        try:
+            reader = PdfReader(stream)
             if reader.is_encrypted:
                 raise ValueError("Encrypted or password-protected PDFs are not supported.")
-            if len(reader.pages) > max_pages:
+            n_pages = len(reader.pages)
+            if n_pages > max_pages:
                 raise ValueError(f"PDF has too many pages (maximum {max_pages} pages allowed).")
+            texts, total = [], 0
             for i, page in enumerate(reader.pages, start=1):
                 text = page.extract_text() or ""
+                total += len(text)
+                if total > MAX_TOTAL_CHARS:
+                    raise ValueError("This PDF contains too much text to process.")
                 texts.append((i, text))
-        return texts
+            return texts
+        except ValueError:
+            raise
+        except Exception as exc:  # malformed / hostile PDFs surface many pypdf error types
+            raise ValueError("Could not read this PDF. It may be corrupted.") from exc
 
-    def chunk_page_text(
-        self,
-        page_text: str,
-        page_no: int,
-        filename: str,
-        chunk_size_chars: int = 1000,
-        overlap: int = 200,
-    ):
-        """Split a page into overlapping character chunks; store with metadata."""
-        start = 0
-        total = len(page_text)
+    def _chunk_page(self, page_text: str, page_no: int, size: int = 1000, overlap: int = 200):
+        start, total = 0, len(page_text)
         while start < total:
-            end = min(total, start + chunk_size_chars)
+            end = min(total, start + size)
             snippet = page_text[start:end].strip()
             if snippet:
                 self.doc_texts.append(snippet)
-                self.doc_meta.append(
-                    {
-                        "filename": filename,
-                        "page": page_no,
-                        "start_char": start,
-                        "end_char": end,
-                    }
-                )
-            start += chunk_size_chars - overlap
+                self.doc_meta.append({"filename": self.filename, "page": page_no})
+            start += size - overlap
 
-    def index_pdf(self, file_path: str, filename: str = None, max_pages: int = 150):
-        """Parse PDF, chunk pages, and (re)compute TF-IDF index."""
-        filename = filename or os.path.basename(file_path)
-
-        parsed = self.parse_pdf(file_path, max_pages=max_pages)
-
-        # If this file is already indexed, remove it first
-        if self.is_document_indexed(filename):
-            print(f"Document {filename} already indexed, removing old version...")
-            self.remove_document(filename)
-
-        # Add the file to indexed files set
-        self.indexed_files.add(filename)
-
+    # ── indexing ─────────────────────────────────────────────────────────
+    def index_pdf(self, stream: IO[bytes], filename: str, max_pages: int = 150):
+        parsed = self.parse_pdf(stream, max_pages=max_pages)
+        self.filename = filename
+        self.doc_texts, self.doc_meta = [], []
         for page_no, text in parsed:
-            if not text.strip():
-                continue
-            # naive paragraph split then chunk
-            # for simplicity we chunk the page (keeps metadata simple)
-            self.chunk_page_text(text, page_no, filename)
-        self._fit_vectorizer()
-
-    def _fit_vectorizer(self):
+            if text.strip():
+                self._chunk_page(text, page_no)
+            if len(self.doc_texts) > MAX_CHUNKS:
+                raise ValueError("This PDF contains too much text to process.")
         if not self.doc_texts:
-            self.vectorizer = None
-            self.tfidf_matrix = None
-            return
+            raise ValueError("No readable text found. Scanned or image-only PDFs aren't supported.")
         self.vectorizer = TfidfVectorizer(stop_words="english", max_features=15000)
         self.tfidf_matrix = self.vectorizer.fit_transform(self.doc_texts)
 
+    # ── retrieval ────────────────────────────────────────────────────────
     def retrieve(self, query: str, top_k: int = 5):
-        """Return top_k chunks (with meta and score) for the query using cosine similarity."""
         if self.vectorizer is None or self.tfidf_matrix is None:
             return []
-        q_vec = self.vectorizer.transform([query])
-        sims = cosine_similarity(q_vec, self.tfidf_matrix).flatten()
-        top_idx = np.argsort(-sims)[:top_k]
-        results = []
-        for idx in top_idx:
+        sims = cosine_similarity(self.vectorizer.transform([query]), self.tfidf_matrix).flatten()
+        out = []
+        for idx in np.argsort(-sims)[:top_k]:
             if sims[idx] <= 0:
                 continue
-            results.append(
-                {
-                    "score": float(sims[idx]),
-                    "text": self.doc_texts[idx],
-                    "meta": self.doc_meta[idx],
-                }
-            )
-        return results
-
-    # OPTIONAL: persist / load store to disk (useful for larger projects)
-    def save_to_disk(self, path: str):
-        with open(path, "wb") as f:
-            pickle.dump(
-                {
-                    "texts": self.doc_texts,
-                    "meta": self.doc_meta,
-                    "vectorizer": self.vectorizer,
-                    "tfidf": self.tfidf_matrix,
-                },
-                f,
-            )
-
-    def load_from_disk(self, path: str):
-        with open(path, "rb") as f:
-            data = pickle.load(f)
-        self.doc_texts = data["texts"]
-        self.doc_meta = data["meta"]
-        self.vectorizer = data["vectorizer"]
-        self.tfidf_matrix = data["tfidf"]
+            out.append({"score": float(sims[idx]), "text": self.doc_texts[idx], "meta": self.doc_meta[idx]})
+        return out

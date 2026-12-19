@@ -76,7 +76,7 @@ function AmbientEdgeWaves({ stageIdx, reduceMotion }) {
         transition={{ duration: 0.65, ease }}
       >
         <motion.div
-          className="absolute inset-0 rounded-[100%] opacity-45 blur-[48px]"
+          className="absolute inset-0 rounded-[100%] glow-layer opacity-45 blur-[48px]"
           style={{
             background:
               "linear-gradient(90deg, transparent 5%, rgb(var(--sky) / 0.5) 28%, rgb(var(--lilac) / 0.45) 50%, rgb(var(--mint) / 0.45) 72%, transparent 95%)",
@@ -89,7 +89,7 @@ function AmbientEdgeWaves({ stageIdx, reduceMotion }) {
           transition={{ duration: 7, repeat: Infinity, ease: "easeInOut" }}
         />
         <motion.div
-          className="absolute inset-x-[10%] top-0 h-[110px] rounded-[100%] opacity-40 blur-[40px]"
+          className="absolute inset-x-[10%] top-0 h-[110px] rounded-[100%] glow-layer opacity-40 blur-[40px]"
           style={{
             background:
               "linear-gradient(90deg, transparent 8%, rgb(var(--sun) / 0.45) 35%, rgb(var(--tomato) / 0.35) 60%, rgb(var(--sky) / 0.45) 85%, transparent 96%)",
@@ -112,7 +112,7 @@ function AmbientEdgeWaves({ stageIdx, reduceMotion }) {
       >
         {/* Primary wide wave (Sky -> Mint -> Sun) */}
         <motion.div
-          className="absolute inset-0 rounded-[100%] opacity-60 blur-[52px]"
+          className="absolute inset-0 rounded-[100%] glow-layer opacity-60 blur-[52px]"
           style={{
             background:
               "linear-gradient(90deg, transparent 4%, rgb(var(--sky) / 0.65) 24%, rgb(var(--mint) / 0.6) 50%, rgb(var(--sun) / 0.6) 76%, transparent 96%)",
@@ -127,7 +127,7 @@ function AmbientEdgeWaves({ stageIdx, reduceMotion }) {
 
         {/* Secondary counter-wave (Tomato -> Sun -> Sky) */}
         <motion.div
-          className="absolute inset-x-[8%] bottom-0 h-[150px] rounded-[100%] opacity-55 blur-[42px]"
+          className="absolute inset-x-[8%] bottom-0 h-[150px] rounded-[100%] glow-layer opacity-55 blur-[42px]"
           style={{
             background:
               "linear-gradient(90deg, transparent 6%, rgb(var(--tomato) / 0.6) 28%, rgb(var(--sun) / 0.65) 52%, rgb(var(--sky) / 0.6) 76%, transparent 94%)",
@@ -142,7 +142,7 @@ function AmbientEdgeWaves({ stageIdx, reduceMotion }) {
 
         {/* Crisp inner crest glow along the bottom */}
         <motion.div
-          className="absolute inset-x-[18%] bottom-6 h-[56px] rounded-[100%] opacity-50 blur-[24px]"
+          className="absolute inset-x-[18%] bottom-6 h-[56px] rounded-[100%] glow-layer opacity-50 blur-[24px]"
           style={{
             background:
               "linear-gradient(90deg, rgb(var(--tomato) / 0.5), rgb(var(--sun) / 0.55), rgb(var(--sky) / 0.6), rgb(var(--mint) / 0.55))",
@@ -188,7 +188,7 @@ function PrecisionSculpture({ stageIdx, reduceMotion }) {
       {/* Soft breathing iridescent aura behind the squircle */}
       <motion.div
         aria-hidden="true"
-        className="pointer-events-none absolute h-[124px] w-[124px] rounded-full blur-[26px]"
+        className="pointer-events-none absolute h-[124px] w-[124px] rounded-full glow-layer blur-[26px]"
         style={{
           background:
             "conic-gradient(from 0deg, rgb(var(--tomato)/.6), rgb(var(--sun)/.6), rgb(var(--sky)/.65), rgb(var(--mint)/.6), rgb(var(--tomato)/.6))",

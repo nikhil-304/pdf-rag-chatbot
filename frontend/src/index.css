@@ -453,3 +453,77 @@ html.lenis, html.lenis body { height: auto; }
   -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 20px, #000 calc(100% - 20px), transparent 100%);
   mask-image: linear-gradient(to bottom, transparent 0, #000 20px, #000 calc(100% - 20px), transparent 100%);
 }
+
+/* ───────── Performance layer ─────────
+   Visuals are unchanged; these only change how the browser paints them. */
+
+/* Framer leaves `filter: blur(0px)` behind after every blur-in. That is a no-op visually but keeps
+   a filter + compositing layer alive on the element forever. Drop it once the animation is done. */
+[style*="blur(0px)"] {
+  filter: none !important;
+}
+
+/* Animated blurred glows: rasterise the blur once and move the cached layer on the compositor. */
+.glow-layer {
+  will-change: transform, opacity;
+  transform: translateZ(0);
+  backface-visibility: hidden;
+}
+
+/* Firefox + weak hardware: backdrop-filter re-blurs everything behind it on every frame of scrolling.
+   The surfaces that use it are already 85-90% opaque, so a slightly firmer fill looks the same. */
+html.ff .backdrop-blur-md,
+html.ff .backdrop-blur-sm,
+html.ff .backdrop-blur-xl,
+html.lite .backdrop-blur-md,
+html.lite .backdrop-blur-sm,
+html.lite .backdrop-blur-xl {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html.ff .bg-white\/60,
+html.lite .bg-white\/60 {
+  background-color: rgb(255 255 255 / 0.82);
+}
+html.ff .bg-white\/70,
+html.lite .bg-white\/70 {
+  background-color: rgb(255 255 255 / 0.86);
+}
+html.ff .bg-bg\/85,
+html.lite .bg-bg\/85,
+html.ff .bg-bg\/70,
+html.lite .bg-bg\/70 {
+  background-color: rgb(var(--bg) / 0.94);
+}
+/* the overlay animates backdropFilter from JS as an inline style */
+html.ff [style*="backdrop-filter"],
+html.lite [style*="backdrop-filter"] {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* Weak hardware: the huge blurred ambient washes are the priciest paint on the page. Soften them
+   with a smaller radius (same colours, same motion) and stop the one-off whole-page drag blur. */
+html.lite [class*="blur-[4"],
+html.lite [class*="blur-[5"] {
+  filter: blur(28px);
+}
+html.lite .blur-3xl {
+  filter: blur(36px);
+}
+
+/* Firefox rasterises mask-image on scrolling content slowly; the mask edges are only 20px. */
+html.ff .dot-bg {
+  -webkit-mask-image: none;
+  mask-image: none;
+  opacity: 0.55;
+}
+
+/* Typing/blink keyframes only matter while visible; let the browser throttle them off-screen. */
+@media (prefers-reduced-motion: reduce) {
+  .eye,
+  .shimmer-text,
+  .typing-dot {
+    animation: none;
+  }
+}

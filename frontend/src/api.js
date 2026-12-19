@@ -19,6 +19,7 @@ export async function uploadPdf(file, replaceAll = true) {
   const fd = new FormData();
   fd.append("file", file);
   fd.append("replace_all", replaceAll.toString());
+  if (currentChatId) fd.append("chat_id", currentChatId); // lets the server free the previous chat
   const res = await fetch(`${API_BASE}/upload`, {
     method: "POST",
     body: fd,
@@ -46,10 +47,12 @@ export async function askQuestion(query, k = 5) {
 
 export async function clearDocuments() {
   if (mock.isMock()) return mock.clearDocuments();
+  const id = currentChatId;
   currentChatId = null;
   const res = await fetch(`${API_BASE}/clear`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ chat_id: id }),
   });
   if (!res.ok) throw new Error(await readError(res, "Could not clear documents."));
   return res.json();

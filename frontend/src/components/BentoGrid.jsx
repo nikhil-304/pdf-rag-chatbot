@@ -355,17 +355,19 @@ const ROW_H = 17;
 const ROW_TOP = 46;
 
 function CitationStage() {
+  const stageRef = useRef(null);
+  const inView = useInView(stageRef);
   const [active, setActive] = useState(3);
   const [touched, setTouched] = useState(false);
 
   useEffect(() => {
-    if (touched) return;
+    if (touched || !inView) return;
     const t = setInterval(() => setActive((n) => (n + 2) % LINES.length), 2600);
     return () => clearInterval(t);
-  }, [touched]);
+  }, [touched, inView]);
 
   return (
-    <div className="relative flex min-h-[290px] items-center justify-center overflow-hidden p-6" onPointerLeave={() => setTouched(false)}>
+    <div ref={stageRef} className="relative flex min-h-[290px] items-center justify-center overflow-hidden p-6" onPointerLeave={() => setTouched(false)}>
       <div className="pointer-events-none absolute left-1/2 top-1/2 h-[260px] w-[260px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/50 blur-3xl" />
       <div className={`relative w-full max-w-[250px] rounded-[22px] p-5 ${GLASS}`}>
         <div className="mb-3 flex items-center gap-2">

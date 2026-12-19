@@ -70,7 +70,7 @@ BACKEND_PID=$!
 sleep 3
 
 # Check if backend is running
-if curl -s http://127.0.0.1:5000/status > /dev/null; then
+if curl -s http://127.0.0.1:5000/health > /dev/null; then
     print_status "Backend server running on http://127.0.0.1:5000"
 else
     print_error "Backend failed to start!"
@@ -105,7 +105,7 @@ echo "🎉 RAG Chat Application is now running!"
 echo "========================================"
 echo "📖 Frontend: http://localhost:3000"
 echo "🔧 Backend:  http://127.0.0.1:5000"
-echo "📊 Status:   http://127.0.0.1:5000/status"
+echo "📊 Health:   http://127.0.0.1:5000/health"
 echo ""
 echo "💡 Upload a PDF and start chatting!"
 echo ""

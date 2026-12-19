@@ -9,6 +9,18 @@ export default defineConfig({
     open: true,
     allowedHosts: [".ngrok-free.app", ".ngrok-free.dev", ".ngrok.io"],
   },
+  build: {
+    target: "es2020",
+    chunkSizeWarningLimit: 900,
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          react: ["react", "react-dom"],
+          motion: ["framer-motion"],
+        },
+      },
+    },
+  },
   css: {
     postcss: "./postcss.config.js",
   },

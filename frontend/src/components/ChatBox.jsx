@@ -315,7 +315,7 @@ export default function ChatBox({ enabled, messages, addMessage, onCite, attachm
         seen.add(key);
         return true;
       });
-      addMessage("Assistant", res.answer, { sources, fresh: true });
+      addMessage("Assistant", String(res.answer ?? ""), { sources, fresh: true });
     } catch (err) {
       console.error(err);
       addMessage("System", err.message || "Something went wrong.", { tone: "error" });

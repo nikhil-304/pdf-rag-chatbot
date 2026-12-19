@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import LandingPage from "./components/LandingPage";
-import ChatInterface from "./components/ChatInterface";
+// the chat view (and pdf.js with it) is only needed after an upload: keep it out of the landing bundle
+const loadChat = () => import("./components/ChatInterface");
+const ChatInterface = lazy(loadChat);
 import { IngestOverlay } from "./components/Overlays";
 import { clearDocuments, uploadPdf } from "./api";
 import { ease } from "./components/ui";
@@ -54,6 +56,7 @@ function App() {
   const startUpload = useCallback(async (file) => {
     setUploadedFile(file);
     setPhase("ingesting");
+    loadChat(); // warm the chunk while the ingest screen plays
     try {
       // hold the ingest screen for a beat so it never flashes on fast uploads
       const [res] = await Promise.all([uploadPdf(file, true), sleep(3000)]);
@@ -105,17 +108,19 @@ function App() {
         </motion.div>
       ) : (
         <div key="chat">
-          <ChatInterface
-            messages={messages}
-            addMessage={addMessage}
-            chatEnabled
-            uploadedFile={uploadedFile}
-            pdfUrl={pdfUrl}
-            onUploadNewPdf={reset}
-            onClearDocuments={handleClearDocuments}
-            layout={layout}
-            onLayout={setLayout}
-          />
+          <Suspense fallback={null}>
+            <ChatInterface
+              messages={messages}
+              addMessage={addMessage}
+              chatEnabled
+              uploadedFile={uploadedFile}
+              pdfUrl={pdfUrl}
+              onUploadNewPdf={reset}
+              onClearDocuments={handleClearDocuments}
+              layout={layout}
+              onLayout={setLayout}
+            />
+          </Suspense>
         </div>
       )}
 

@@ -75,7 +75,7 @@ echo   RAG Chat Application Running!
 echo ================================
 echo Frontend: http://localhost:3000
 echo Backend:  http://127.0.0.1:5000
-echo Status:   http://127.0.0.1:5000/status
+echo Health:   http://127.0.0.1:5000/health
 echo.
 echo Upload a PDF and start chatting!
 echo.

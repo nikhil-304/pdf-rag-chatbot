@@ -5,10 +5,13 @@ import App from "./App";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { scrollState } from "./components/ui";
 import "./index.css";
+import { isFirefox, isLite } from "./perf";
 
-// Smooth page scrolling (skipped for users who prefer reduced motion).
+// Smooth page scrolling (skipped for reduced motion). JS-driven smooth scroll fights the browser on
+// Firefox and on weak machines (native scrolling is already smooth there and runs off the main
+// thread), so Lenis only runs where it helps.
 // One rAF loop drives Lenis; heavy visuals read scrollState.busy and ease off while scrolling.
-if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+if (!isFirefox && !isLite && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
   const lenis = new Lenis({ lerp: 0.1, smoothWheel: true });
   scrollState.lenis = lenis;
   let idle;
