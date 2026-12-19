@@ -35,7 +35,7 @@ you can delete or reuse — a good thing to know in an interview rather than be 
 | **`App.jsx`** | The brain: `phase`, `messages`, upload/clear handlers, lazy-loads `ChatInterface`, renders the ingest overlay. Also has a *temporary* `?preview=ingest` route to preview the processing screen |
 | **`api.js`** | The only file that calls `fetch`. Holds `currentChatId`. Falls back to mock functions when mock mode is on |
 | **`config.js`** | API base URL and file-size limit per environment |
-| **`mockApi.js`** | Fake backend for UI work (`?mock=1` / `npm run dev:mock`) |
+| **`mockApi.js`** | Fake backend: powers `/demo`, `?mock=1` and `npm run dev:mock`. `isDemo()` detects the `/demo` path; answers are scripted by keyword |
 | **`perf.js`** | Detects Firefox / weak hardware and adds `ff` / `lite` classes to `<html>` so CSS can use cheaper effects ([doc 09](09-performance.md)) |
 | **`ads.js`** | Data + helpers for the optional sponsored card and the tip jar (all off by default). Matches an ad to a question **locally** — nothing about the PDF is sent anywhere |
 | **`index.css`** | Tailwind layers, design tokens, global component classes, keyframes, and the performance layer at the bottom |

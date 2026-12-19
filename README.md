@@ -43,6 +43,23 @@ A **production-ready** RAG (Retrieval-Augmented Generation) chat system that ena
   <br><sub><b>Split layout</b> – chat and PDF side by side; click a page chip to jump</sub>
 </div>
 
+## 🎬 Live demo without a backend (`/demo`)
+
+`/demo` is the **same new UI** with every response stubbed: no backend, no Gemini key and no API quota are involved. It's meant for showing the app to people. Upload any PDF (or drag the sample resume) and ask questions; the replies are scripted, chosen by keywords such as *summarize*, *key takeaways*, *notice period* or *dates*, with clickable page chips.
+
+| | URL (local) |
+|---|---|
+| 🎬 Demo (scripted answers) | http://localhost:3000/demo |
+| ✨ Live app (real backend + Gemini) | http://localhost:3000/ |
+| 🕰️ Original design | http://localhost:3000/old |
+
+<div align="center">
+  <img src="screenshots/09-demo-mode.png" alt="Demo mode" width="760" />
+  <br><sub><b>/demo</b> – the real UI with stubbed answers</sub>
+</div>
+
+How it works: `mockApi.isDemo()` is true on `/demo`, so `api.js` never calls `fetch` (the same mock layer as `?mock=1` / `npm run dev:mock`). The Vite build also writes `dist/demo/index.html`, so static hosts serve `/demo` without any rewrite rule.
+
 ## 🕰️ Compare with the original design (`/old`)
 
 The very first version of the UI is preserved and served next to the new one, so you can show people the before and after:

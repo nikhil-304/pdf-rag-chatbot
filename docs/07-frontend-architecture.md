@@ -111,8 +111,9 @@ export default config[import.meta.env.MODE || "development"];
 
 Each starts with `if (mock.isMock()) return mock.…` — that's **mock mode** (below).
 
-### Mock mode
-`mockApi.js` is a fake backend inside the browser. Enable with `npm run dev:mock` or `?mock=1`. It returns
+### Mock mode and the `/demo` page
+`mockApi.js` is a fake backend inside the browser. Enable with `npm run dev:mock`, `?mock=1`, or by visiting **`/demo`**
+(the public demo: the same UI, scripted keyword-based answers, zero network calls to the API). It returns
 canned answers after a delay, so you can work on the UI without Python or a Gemini key. All screenshots in
 this repo were produced with it.
 

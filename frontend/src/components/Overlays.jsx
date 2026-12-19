@@ -85,24 +85,32 @@ export function Toast({ message, onClose }) {
 
   if (typeof document === "undefined") return null;
 
+  // A full-width flex row centres the toast. (`left-1/2` + a transform sizes the box from only the half of the
+  // screen to the right of centre, which squeezed long messages into a narrow, tall strip on phones.)
   return createPortal(
-    <AnimatePresence>
-      {message && (
-        <motion.div
-          initial={{ x: "-50%", y: 40, opacity: 0, scale: 0.96 }}
-          animate={{ x: "-50%", y: 0, opacity: 1, scale: 1 }}
-          exit={{ x: "-50%", y: 20, opacity: 0 }}
-          transition={spring}
-          className="fixed bottom-6 left-1/2 z-[80] flex max-w-[calc(100vw-2rem)] items-center gap-3 rounded-xl bg-ink py-3 pl-4 pr-3 text-[14px] text-white shadow-2xl"
-        >
-          <AlertCircle className="h-4 w-4 shrink-0 text-[#ff8a8a]" />
-          <span>{message}</span>
-          <button onClick={onClose} aria-label="Dismiss" className="grid h-6 w-6 place-items-center rounded-md text-white/60 hover:bg-white/10 hover:text-white">
-            <X className="h-3.5 w-3.5" />
-          </button>
-        </motion.div>
-      )}
-    </AnimatePresence>,
+    <div
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-[80] flex justify-center px-4"
+      style={{ paddingBottom: "max(1.5rem, env(safe-area-inset-bottom))" }}
+    >
+      <AnimatePresence>
+        {message && (
+          <motion.div
+            role="alert"
+            initial={{ y: 40, opacity: 0, scale: 0.96 }}
+            animate={{ y: 0, opacity: 1, scale: 1 }}
+            exit={{ y: 20, opacity: 0 }}
+            transition={spring}
+            className="pointer-events-auto flex w-fit max-w-[min(34rem,100%)] items-start gap-3 rounded-xl bg-ink py-3 pl-4 pr-3 text-[14px] leading-snug text-white shadow-2xl"
+          >
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#ff8a8a]" />
+            <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{message}</span>
+            <button onClick={onClose} aria-label="Dismiss" className="-mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-md text-white/60 hover:bg-white/10 hover:text-white">
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>,
     document.body
   );
 }

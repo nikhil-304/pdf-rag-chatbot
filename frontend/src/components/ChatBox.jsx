@@ -378,7 +378,7 @@ export default function ChatBox({ enabled, messages, addMessage, onCite, attachm
 
             if (m.role === "System")
               return m.tone === "error" ? (
-                <motion.div key={m.id} {...msgIn} className="rounded-2xl bg-tomato/10 px-4 py-3 text-[14px] font-medium text-tomato">
+                <motion.div key={m.id} {...msgIn} className="rounded-2xl bg-tomato/10 px-4 py-3 text-[14px] font-medium leading-snug text-tomato [overflow-wrap:anywhere]">
                   {m.text}
                 </motion.div>
               ) : null;

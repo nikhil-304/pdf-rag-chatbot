@@ -1,5 +1,7 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import fs from "node:fs";
+import path from "node:path";
 
 // /old is the original UI (built from ./legacy into public/old). Make "/old" land on "/old/".
 const oldRedirect = () => {
@@ -25,9 +27,40 @@ const oldRedirect = () => {
   };
 };
 
+// /demo is the SAME app in demo mode (see mockApi.isDemo: every response is stubbed, no backend or Gemini).
+//   dev/preview: serve the app for /demo
+//   build:       also emit dist/demo/index.html so static hosts serve /demo/ without any rewrite rules
+const demoRoute = () => {
+  const mw = (req, _res, next) => {
+    if (req.url === "/demo" || req.url.startsWith("/demo/") || req.url.startsWith("/demo?")) {
+      req.url = "/" + (req.url.includes("?") ? req.url.slice(req.url.indexOf("?")) : "");
+    }
+    next();
+  };
+  let outDir = "dist";
+  return {
+    name: "demo-route",
+    configResolved(cfg) {
+      outDir = cfg.build.outDir;
+    },
+    configureServer(server) {
+      server.middlewares.use(mw);
+    },
+    configurePreviewServer(server) {
+      server.middlewares.use(mw);
+    },
+    closeBundle() {
+      const src = path.resolve(outDir, "index.html");
+      if (!fs.existsSync(src)) return;
+      fs.mkdirSync(path.resolve(outDir, "demo"), { recursive: true });
+      fs.copyFileSync(src, path.resolve(outDir, "demo/index.html")); // asset URLs are absolute, so the copy works from /demo/
+    },
+  };
+};
+
 // https://vitejs.dev/config/
 export default defineConfig({
-  plugins: [react(), oldRedirect()],
+  plugins: [react(), oldRedirect(), demoRoute()],
   server: {
     port: 3000,
     open: true,

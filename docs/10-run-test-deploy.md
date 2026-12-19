@@ -63,6 +63,15 @@ A free Google AI key allows only about **20 requests per day** per model (the ex
 let people try the app, enable billing on the key, or set `DAILY_MODEL_CALL_CAP` just below the free limit so you
 fail with a clear message instead of an error.
 
+### The demo at `/demo`
+
+`/demo` runs the new UI with every response stubbed, so you can show the product with **no backend, no API key and no
+quota**. `isDemo()` in `mockApi.js` checks `location.pathname`; `isMock()` is true there, so every function in
+`api.js` returns canned data instead of calling `fetch`. Answers are picked by keywords in the question (`SCRIPTED`), with
+rotating `FALLBACKS`. A small Vite plugin
+(`demoRoute` in `vite.config.js`) serves the app for `/demo` in dev/preview and copies `dist/index.html` to
+`dist/demo/index.html` at build time, so static hosts need no rewrite rules.
+
 ### The original design at `/old`
 
 `frontend/legacy/` holds the first (2025) UI. `npm run build:legacy` builds it into `frontend/public/old/`, and
