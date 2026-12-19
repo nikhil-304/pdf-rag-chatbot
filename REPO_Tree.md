@@ -3,16 +3,16 @@
 Project tree and concise description of each file/folder.
 
 **Root**
+- **[docs/](docs/README.md)**: Beginner-to-interview documentation (12 guides covering RAG, backend, frontend, security, performance and Q&A).
 - **[README.md](README.md)**: Project overview, quickstart, architecture and screenshots.
 - **[.gitignore](.gitignore)**: Git ignore rules for env files, build artifacts, uploads and IDE caches.
 - **[start-production.bat](start-production.bat)**: Windows production startup script — sets up venv, installs deps, starts backend and frontend.
 - **[start-production.sh](start-production.sh)**: POSIX production startup script (Linux/Mac) — provisions venv, installs deps, starts backend/frontend.
 
 **backend/**
-- **[backend/app.py](backend/app.py)**: Main Flask API server. Handles endpoints for health/status, PDF upload (`/upload`), chat (`/chat`), clearing index (`/clear`), CORS and Gemini configuration.
-- **[backend/rag_store.py](backend/rag_store.py)**: Simple in-memory RAG store: PDF parsing (PyPDF2), chunking, TF-IDF vectorizer, cosine-similarity retrieval and helpers to index/remove documents.
+- **[backend/app.py](backend/app.py)**: Main Flask API server. Handles `/health`, `/status`, `/upload` (creates an isolated chat session), `/chat`, `/clear` (deletes one session), plus rate limits, CORS, security headers and the Gemini call.
+- **[backend/rag_store.py](backend/rag_store.py)**: Per-session, in-memory RAG store for one document: PDF parsing (pypdf, with page/text caps), chunking, TF-IDF vectorizer and cosine-similarity retrieval. Nothing is written to disk.
 - **[backend/requirements.txt](backend/requirements.txt)**: Python dependencies for the backend and deployment.
-- **[backend/uploads/.gitkeep](backend/uploads/.gitkeep)**: Placeholder to keep the uploads folder in the repository (actual PDFs are gitignored).
 
 **frontend/**
 - **[frontend/index.html](frontend/index.html)**: SPA HTML entry; mounts the React app.
