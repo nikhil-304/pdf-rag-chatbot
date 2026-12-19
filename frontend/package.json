@@ -6,6 +6,7 @@
     "dev": "vite",
     "dev:mock": "set VITE_MOCK=1 && vite",
     "build": "vite build",
+    "build:legacy": "vite build --config legacy/vite.config.js",
     "preview": "vite preview"
   },
   "dependencies": {
